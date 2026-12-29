@@ -1,4 +1,4 @@
-package tv.weatherclock;
+package tv.weatherclock.dashboard;
 
 import android.app.Activity;
 import android.os.Bundle;

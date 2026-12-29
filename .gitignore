@@ -6,3 +6,9 @@ local.properties
 *.keystore
 .idea/
 *.iml
+out/
+*.jks
+*.pass
+*.idsig
+.env
+*.token

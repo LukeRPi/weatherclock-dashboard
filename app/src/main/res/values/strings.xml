@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Weather Clock</string>
+    <string name="app_name">Weather Clock Dashboard</string>
     <string name="date_format" translatable="false">EEEE d MMMM</string>
     <string name="settings_hint">Type a city, then Search</string>
     <string name="search">Search</string>
@@ -13,4 +13,11 @@
     <string name="searching">Searching…</string>
     <string name="no_results">No city found</string>
     <string name="search_failed">Search failed: no connection?</string>
+    <string name="inside">Inside</string>
+    <string name="room1">Room 1</string>
+    <string name="room2">Room 2</string>
+    <string name="air">AIR</string>
+    <string name="front_door">Front door · Live</string>
+    <string name="next_up">Next up</string>
+    <string name="overlay">Clock over video</string>
 </resources>

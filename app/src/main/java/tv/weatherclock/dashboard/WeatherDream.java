@@ -1,9 +1,12 @@
-package tv.weatherclock;
+package tv.weatherclock.dashboard;
 
 import android.service.dreams.DreamService;
 
 /** Screensaver: the clock, date and weather (WeatherScene). Any key wakes the TV back to where it was. */
 public class WeatherDream extends DreamService {
+
+    /** True while the screensaver shows: overlay mode stays away then. */
+    static boolean dreaming;
 
     private WeatherScene scene;
 
@@ -20,11 +23,14 @@ public class WeatherDream extends DreamService {
     @Override
     public void onDreamingStarted() {
         super.onDreamingStarted();
+        dreaming = true;
+        OverlayService.hideNow();   // never two scenes, never two doorbell connections
         scene.start();
     }
 
     @Override
     public void onDreamingStopped() {
+        dreaming = false;
         scene.stop();
         super.onDreamingStopped();
     }

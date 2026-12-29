@@ -1,0 +1,209 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: transparent; }
+  .frame { position: relative; width: 100%; height: 100%; border-radius: 14px; overflow: hidden; background: #000;
+           box-shadow: inset 0 0 0 1px rgba(255,255,255,0.14); }
+  video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .4s; }
+  video.on { opacity: 1; }
+  .wait { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+          font: 400 13px/1 sans-serif; letter-spacing: .18em; color: rgba(255,255,255,.55); }
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="wait" id="w">CONNECTING…</div>
+  <video id="v" autoplay playsinline muted poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
+</div>
+<script>
+// Doorbell pop-up for the Weather Clock screensaver. Talks only to Home Assistant on the home network:
+// listens for the doorbell's chime event over HA's WebSocket API and, on a ring, opens the camera's WebRTC
+// stream through HA (camera/webrtc/offer) for a set number of seconds, then closes it to spare the battery.
+const A = window.Android;
+const cfg = JSON.parse(A.config());   // {ws, token, chime, camera, seconds}
+const video = document.getElementById('v');
+const wait = document.getElementById('w');
+const ATTEMPTS = 3;            // first try plus two retries
+const PICTURE_WAIT_MS = 8000;  // no picture by then: reconnect
+let ws = null, nextId = 1, triggerSub = null;
+let live = null;      // the current stream attempt
+let showing = false;  // panel is up for a ring
+let timer = null;     // closes the panel
+const pending = {};
+
+video.addEventListener('playing', () => {
+  if (!live) return;
+  live.playing = true;
+  clearTimeout(live.watchdog);
+  video.classList.add('on'); wait.style.display = 'none'; A.log('video playing');
+  arm(cfg.seconds);   // the countdown starts once there is a picture, so connecting doesn't eat into it
+  const attempt = live;
+  setTimeout(async () => {
+    if (live !== attempt) return;
+    let frames = '?';
+    (await attempt.pc.getStats()).forEach((r) => { if (r.type === 'inbound-rtp' && r.kind === 'video') frames = r.framesDecoded; });
+    A.log('video ' + video.videoWidth + 'x' + video.videoHeight + ', frames decoded ' + frames);
+  }, 4000);
+});
+
+function send(msg) { msg.id = nextId++; ws.send(JSON.stringify(msg)); return msg.id; }
+function call(msg) {
+  return new Promise((resolve, reject) => { pending[send(msg)] = { resolve, reject }; });
+}
+
+function connect() {
+  ws = new WebSocket(cfg.ws);
+  ws.onmessage = (e) => {
+    const m = JSON.parse(e.data);
+    if (m.type === 'auth_required') { ws.send(JSON.stringify({ type: 'auth', access_token: cfg.token })); return; }
+    if (m.type === 'auth_ok') {
+      triggerSub = send({ type: 'subscribe_trigger', trigger: { platform: 'state', entity_id: cfg.chime } });
+      A.log('listening for ' + cfg.chime);
+      return;
+    }
+    if (m.type === 'auth_invalid') { A.log('token refused'); return; }
+    if (m.type === 'result') {
+      const p = pending[m.id];
+      if (p) { delete pending[m.id]; m.success ? p.resolve(m.result) : p.reject(m.error); }
+      else if (!m.success) A.log('error ' + JSON.stringify(m.error));
+      return;
+    }
+    if (m.type === 'event') {
+      if (live && m.id === live.sub) onRtc(live, m.event);
+      else if (m.id === triggerSub && rang(m.event)) ring();
+    }
+  };
+  ws.onclose = () => { stop(); triggerSub = null; setTimeout(connect, 10000); };
+}
+
+/** A real press: not the sensor dropping out or coming back, nor a binary sensor or switch going off again. */
+function rang(ev) {
+  const t = (ev.variables && ev.variables.trigger) || {};
+  const gone = (s) => !s || s.state === 'unavailable';
+  if (gone(t.to_state) || t.to_state.state === 'unknown' || (t.from_state && gone(t.from_state))) return false;
+  return cfg.chime.startsWith('event.') || cfg.chime.startsWith('input_button.') || cfg.chime.startsWith('button.')
+      ? !t.from_state || t.from_state.state !== t.to_state.state
+      : t.to_state.state === 'on' && (!t.from_state || t.from_state.state !== 'on');
+}
+
+function ring() {
+  A.log('ring');
+  if (showing) { if (live && live.playing) arm(cfg.seconds); return; }   // another ring: keep it up longer
+  showing = true;
+  A.show();
+  // Backstop: even if every attempt fails, the panel closes.
+  arm(ATTEMPTS * PICTURE_WAIT_MS / 1000 + cfg.seconds);
+  startStream(1);
+}
+
+async function startStream(n) {
+  if (!showing) return;
+  A.log('stream attempt ' + n);
+  const attempt = { n, pc: null, sub: null, session: null, queue: [], stream: new MediaStream(), playing: false, watchdog: null };
+  live = attempt;
+  attempt.watchdog = setTimeout(() => retry(attempt, 'no picture after ' + PICTURE_WAIT_MS / 1000 + ' s'), PICTURE_WAIT_MS);
+  try {
+    const conf = await call({ type: 'camera/webrtc/get_client_config', entity_id: cfg.camera });
+    if (live !== attempt) return;
+    const pc = new RTCPeerConnection(conf.configuration || {});
+    attempt.pc = pc;
+    // Nest wants audio, video, then a data channel, in that order.
+    pc.addTransceiver('audio', { direction: 'recvonly' });
+    pc.addTransceiver('video', { direction: 'recvonly' });
+    if (conf.dataChannel) pc.createDataChannel(conf.dataChannel);
+    pc.ontrack = (e) => {
+      if (live !== attempt) return;
+      A.log('track ' + e.track.kind);
+      // Nest sends audio and video as separate streams: gather them, and start the player only once the
+      // video track is in, so it never settles on an audio-only stream.
+      attempt.stream.addTrack(e.track);
+      if (e.track.kind === 'video') {
+        video.srcObject = attempt.stream;
+        video.play().catch((err) => A.log('play: ' + err.message));
+      }
+    };
+    pc.oniceconnectionstatechange = () => A.log('ice ' + pc.iceConnectionState);
+    pc.onconnectionstatechange = () => {
+      A.log('connection ' + pc.connectionState);
+      // Before a picture: give up on a wobble at once. After: only a real failure (a wobble can recover),
+      // then reconnect so the picture doesn't freeze while the panel is up.
+      if (pc.connectionState === 'failed' || (pc.connectionState === 'disconnected' && !attempt.playing)) {
+        retry(attempt, 'connection ' + pc.connectionState, true);
+      }
+    };
+    pc.onicecandidate = (e) => {
+      if (!e.candidate || live !== attempt) return;
+      const c = { candidate: e.candidate.candidate, sdpMid: e.candidate.sdpMid, sdpMLineIndex: e.candidate.sdpMLineIndex };
+      if (attempt.session) sendCandidate(attempt, c); else attempt.queue.push(c);
+    };
+    const offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    if (live !== attempt) return;
+    attempt.sub = send({ type: 'camera/webrtc/offer', entity_id: cfg.camera, offer: offer.sdp });
+  } catch (err) {
+    retry(attempt, 'stream failed: ' + (err && (err.message || JSON.stringify(err))));
+  }
+}
+
+/** Drop this attempt and, while the panel is up and tries remain, start another. */
+function retry(attempt, why, evenIfPlaying) {
+  if (live !== attempt || (attempt.playing && !evenIfPlaying)) return;
+  A.log(why);
+  closeAttempt(attempt);
+  if (showing && attempt.n < ATTEMPTS) setTimeout(() => startStream(attempt.n + 1), 500);
+  else stop();
+}
+
+function closeAttempt(attempt) {
+  clearTimeout(attempt.watchdog);
+  if (attempt.sub && ws && ws.readyState === 1) send({ type: 'unsubscribe_events', subscription: attempt.sub });
+  try { if (attempt.pc) attempt.pc.close(); } catch (e) { }
+  if (live === attempt) live = null;
+  video.srcObject = null;
+}
+
+function sendCandidate(attempt, c) {
+  send({ type: 'camera/webrtc/candidate', entity_id: cfg.camera, session_id: attempt.session, candidate: c });
+}
+
+async function onRtc(attempt, ev) {
+  if (ev.type === 'session') {
+    attempt.session = ev.session_id;
+    attempt.queue.splice(0).forEach((c) => sendCandidate(attempt, c));
+  } else if (ev.type === 'answer') {
+    try {
+      await attempt.pc.setRemoteDescription({ type: 'answer', sdp: ev.answer });
+      A.log('streaming');
+    } catch (e) {
+      retry(attempt, 'answer refused: ' + e.message);
+    }
+  } else if (ev.type === 'candidate' && ev.candidate) {
+    try { await attempt.pc.addIceCandidate(ev.candidate); } catch (e) { /* Nest sends its candidates in the answer */ }
+  } else if (ev.type === 'error') {
+    retry(attempt, 'stream error ' + JSON.stringify(ev));
+  }
+}
+
+function arm(seconds) {
+  clearTimeout(timer);
+  timer = setTimeout(stop, seconds * 1000);
+}
+
+function stop() {
+  clearTimeout(timer);
+  timer = null;
+  showing = false;
+  if (live) closeAttempt(live);
+  video.classList.remove('on');
+  wait.style.display = '';
+  A.hide();
+}
+
+window.ring = ring;   // for the TEST_DOORBELL broadcast
+connect();
+</script>
+</body>
+</html>

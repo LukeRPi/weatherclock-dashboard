@@ -1,0 +1,50 @@
+name: Something doesn't work
+description: Tell us what went wrong
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check [Troubleshooting](https://github.com/thespenceryan/weatherclock-dashboard/blob/main/docs/TROUBLESHOOTING.md) first.
+        **Don't post your Home Assistant token, and cover your calendar and address in pictures.**
+  - type: input
+    id: tv
+    attributes:
+      label: Your TV or box
+      description: Brand, model and Android version (Settings → System → About)
+      placeholder: Sony BRAVIA, Google TV 14
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      placeholder: 2.0.0
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: What is it about?
+      options:
+        - Installing
+        - Showing over a video
+        - The remote button
+        - The screensaver
+        - Weather or city
+        - Home Assistant
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Messages you saw
+      description: "If you can: the output of `adb logcat -d -s WeatherClockOverlay WeatherClockHome WeatherClockDoorbell`"
+      render: text

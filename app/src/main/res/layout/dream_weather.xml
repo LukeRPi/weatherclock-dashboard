@@ -118,4 +118,339 @@
                 android:textAllCaps="true" />
         </LinearLayout>
     </LinearLayout>
+
+    <!-- Top right: the next three events of one calendar (rows filled by WeatherScene). -->
+    <LinearLayout
+        android:id="@+id/agenda"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_marginEnd="48dp"
+        android:layout_marginTop="40dp"
+        android:gravity="end"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="11dp"
+                android:layout_height="11dp"
+                android:src="@drawable/ic_calendar"
+                android:importantForAccessibility="no" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:text="@string/next_up"
+                android:textColor="#80FFFFFF"
+                android:textSize="10sp"
+                android:fontFamily="@font/outfit_medium"
+                android:letterSpacing="0.2"
+                android:textAllCaps="true" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/agendaRows"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="end"
+            android:orientation="vertical" />
+    </LinearLayout>
+
+    <!-- Top left: the doorbell's live feed for a few seconds after a ring (Doorbell). -->
+    <LinearLayout
+        android:id="@+id/doorbell"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|start"
+        android:layout_marginStart="48dp"
+        android:layout_marginTop="40dp"
+        android:alpha="0"
+        android:orientation="vertical"
+        android:visibility="invisible">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <View
+                android:layout_width="6dp"
+                android:layout_height="6dp"
+                android:background="@drawable/live_dot" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="7dp"
+                android:text="@string/front_door"
+                android:textColor="#B3FFFFFF"
+                android:textSize="10sp"
+                android:fontFamily="@font/outfit_medium"
+                android:letterSpacing="0.2"
+                android:textAllCaps="true" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/doorbellVideo"
+            android:layout_width="216dp"
+            android:layout_height="288dp"
+            android:layout_marginTop="8dp" />
+    </LinearLayout>
+
+    <!-- Bottom left: indoor temperature and humidity from Home Assistant. Hidden until there are readings. -->
+    <LinearLayout
+        android:id="@+id/indoor"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|start"
+        android:layout_marginStart="48dp"
+        android:layout_marginBottom="40dp"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:src="@drawable/ic_thermostat"
+                android:importantForAccessibility="no" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:text="@string/inside"
+                android:textColor="#80FFFFFF"
+                android:textSize="10sp"
+                android:fontFamily="@font/outfit_medium"
+                android:letterSpacing="0.2"
+                android:textAllCaps="true" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/room1"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="105dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/room1Name"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="#9EFFFFFF"
+                    android:textSize="12sp"
+                    android:fontFamily="@font/outfit_regular"
+                    android:letterSpacing="0.12"
+                    android:textAllCaps="true" />
+
+                <!-- What the thermostat is set to: small, under the room's name. -->
+                <TextView
+                    android:id="@+id/room1Set"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:textColor="#73FFFFFF"
+                    android:textSize="8.5sp"
+                    android:fontFamily="@font/outfit_regular"
+                    android:letterSpacing="0.1" />
+            </LinearLayout>
+
+            <!-- Current temperature, coloured by what the thermostat is doing. -->
+            <TextView
+                android:id="@+id/room1Temp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="9dp"
+                android:textColor="#FFFFFFFF"
+                android:textSize="20sp"
+                android:fontFamily="@font/outfit_light" />
+
+            <TextView
+                android:id="@+id/room1Hum"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="9dp"
+                android:textColor="#9EFFFFFF"
+                android:textSize="12sp"
+                android:fontFamily="@font/outfit_regular" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/room2"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:layout_width="105dp"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/room2Name"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:textColor="#9EFFFFFF"
+                    android:textSize="12sp"
+                    android:fontFamily="@font/outfit_regular"
+                    android:letterSpacing="0.12"
+                    android:textAllCaps="true" />
+
+                <!-- What the thermostat is set to: small, under the room's name. -->
+                <TextView
+                    android:id="@+id/room2Set"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
+                    android:textColor="#73FFFFFF"
+                    android:textSize="8.5sp"
+                    android:fontFamily="@font/outfit_regular"
+                    android:letterSpacing="0.1" />
+            </LinearLayout>
+
+            <!-- Current temperature, coloured by what the thermostat is doing. -->
+            <TextView
+                android:id="@+id/room2Temp"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="9dp"
+                android:textColor="#FFFFFFFF"
+                android:textSize="20sp"
+                android:fontFamily="@font/outfit_light" />
+
+            <TextView
+                android:id="@+id/room2Hum"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="9dp"
+                android:textColor="#9EFFFFFF"
+                android:textSize="12sp"
+                android:fontFamily="@font/outfit_regular" />
+        </LinearLayout>
+
+        <!-- Colour key for the current temperatures. -->
+        <TextView
+            android:id="@+id/legend"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="#73FFFFFF"
+            android:textSize="8sp"
+            android:fontFamily="@font/outfit_regular"
+            android:letterSpacing="0.1" />
+    </LinearLayout>
+
+    <!-- Bottom right: sunrise and sunset, the moon, and air quality. -->
+    <LinearLayout
+        android:id="@+id/sky"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="48dp"
+        android:layout_marginBottom="40dp"
+        android:gravity="end"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/sunRow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="13dp"
+                android:layout_height="13dp"
+                android:src="@drawable/ic_sunrise"
+                android:importantForAccessibility="no" />
+
+            <TextView
+                android:id="@+id/sunrise"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:textColor="#9EFFFFFF"
+                android:textSize="12sp"
+                android:fontFamily="@font/outfit_regular"
+                android:letterSpacing="0.06" />
+
+            <ImageView
+                android:layout_width="13dp"
+                android:layout_height="13dp"
+                android:layout_marginStart="11dp"
+                android:src="@drawable/ic_sunset"
+                android:importantForAccessibility="no" />
+
+            <TextView
+                android:id="@+id/sunset"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="5dp"
+                android:textColor="#9EFFFFFF"
+                android:textSize="12sp"
+                android:fontFamily="@font/outfit_regular"
+                android:letterSpacing="0.06" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <FrameLayout
+                android:id="@+id/moonSlot"
+                android:layout_width="12dp"
+                android:layout_height="12dp" />
+
+            <TextView
+                android:id="@+id/moonName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:textColor="#9EFFFFFF"
+                android:textSize="12sp"
+                android:fontFamily="@font/outfit_regular"
+                android:letterSpacing="0.12"
+                android:textAllCaps="true" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/air"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="#9EFFFFFF"
+            android:textSize="12sp"
+            android:fontFamily="@font/outfit_regular"
+            android:letterSpacing="0.12" />
+    </LinearLayout>
 </FrameLayout>

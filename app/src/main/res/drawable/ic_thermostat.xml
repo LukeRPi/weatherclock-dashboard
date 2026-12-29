@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A round thermostat: outer ring, inner dial and an orange arc. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="12dp"
+    android:height="12dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M12,2a10,10 0 1,1 0,20a10,10 0 1,1 0,-20z"
+        android:strokeColor="#80FFFFFF"
+        android:strokeWidth="1.6" />
+    <path
+        android:pathData="M12,5a7,7 0 1,1 0,14a7,7 0 1,1 0,-14z"
+        android:fillColor="#14FFFFFF"
+        android:strokeColor="#80FFFFFF"
+        android:strokeWidth="1" />
+    <path
+        android:pathData="M8.2,14.6a4.6,4.6 0 1,1 7.6,0"
+        android:strokeColor="#FFF0883E"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round" />
+</vector>

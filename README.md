@@ -1,77 +1,123 @@
-# Weather Clock
+<div align="center">
 
-A screensaver for Android TV and Google TV: a large thin clock and the date, with the current weather, today's
-high and low, "feels like" and the next three days underneath, centred on black over a slow ambient glow.
-It is built to sit next to the [cleanyourtv](https://github.com/Gathin23/cleanyourtv) launcher, whose clock
-screensaver it extends, but it works with any launcher.
+# Weather Clock Dashboard
 
-![Weather Clock on a Chromecast with Google TV](docs/screenshot.jpg)
+**Play music on YouTube. See your clock, weather and home on the TV instead of the video.**
 
-- **No account, no key.** The forecast comes from [Open-Meteo](https://open-meteo.com/).
-- **Automatic location** by default: the city of the TV's public IP address, looked up once a day
-  ([ipwho.is](https://ipwho.is/), with [geojs.io](https://www.geojs.io/) as a fallback). Or pick a city by hand.
-- **Light**: about 80 KB, plain Java, no libraries, no background service. It only runs while the screensaver is on,
-  and refreshes the forecast every 30 minutes then.
-- **No burn-in**: everything is nudged a little each minute, and the glow slowly changes colour.
-- **Keeps working offline**: the last forecast is cached and shown at once. One older than 6 hours is hidden rather
-  than shown as current.
+A free screensaver and video overlay for Android TV and Google TV.
 
-Tested on a Chromecast with Google TV HD (Google TV 14) running the cleanyourtv launcher.
+[![Latest release](https://img.shields.io/github/v/release/thespenceryan/weatherclock-dashboard)](https://github.com/thespenceryan/weatherclock-dashboard/releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Android TV 8 or newer](https://img.shields.io/badge/Android%20TV-8%20or%20newer-3ddc84)
 
-## Permissions and network
+[Download](https://github.com/thespenceryan/weatherclock-dashboard/releases/latest) ·
+[Install guide](docs/INSTALL.md) ·
+[Remote button](docs/REMOTE-BUTTON.md) ·
+[Home Assistant](docs/HOME-ASSISTANT.md) ·
+[Fix a problem](docs/TROUBLESHOOTING.md)
 
-| | Why |
+![A cartoon plays on the TV, the dashboard fades in over it, then fades away again](docs/images/demo.gif)
+
+</div>
+
+*Recorded on a real TV, with made-up calendar events and rooms.*
+
+## What it does
+
+- **Over a video.** Press a button on your remote and the dashboard covers YouTube while the sound keeps playing.
+  Press it again and the video is back. A normal screensaver can't do this, because Android won't start one while
+  something is playing.
+- **As a screensaver.** The same screen comes on by itself when the TV sits idle.
+- **A faint hint of the video** can glow through the background: 3% to start with, and you can change it or turn it off.
+- **Weather** for your city, with today's high and low, the next three days, sunrise and sunset, the moon, and air quality.
+  No account and no key.
+- **Your home, if you want it.** With [Home Assistant](https://www.home-assistant.io/) it can also show two rooms'
+  temperatures, your next three calendar events, and your doorbell camera when someone rings.
+
+![The dashboard with the clock, weather, calendar and room temperatures](docs/images/dashboard.png)
+
+| More of the video showing through (12%) | Just the weather, no Home Assistant needed |
 |---|---|
-| `INTERNET` | The forecast from `api.open-meteo.com` (only the place's coordinates are sent), the city search from `geocoding-api.open-meteo.com`, and, in automatic mode, one lookup a day at `ipwho.is` or `get.geojs.io`, which see the TV's IP address as any website does |
+| ![Dashboard over a video](docs/images/over-video.png) | ![Clock and weather only](docs/images/weather-only.png) |
 
-Nothing else: no analytics, no ads, no other permission. If the TV routes its traffic through a VPN or a Tailscale
-exit node, automatic location finds that location instead; pick your city by hand then.
+## The easy way: let your AI agent install it
 
-## Install
+If you use an AI agent that can run commands on your computer (Claude Code, for example), paste this to it:
 
-You need adb on a computer on the same network as the TV
-(Developer options > Wireless debugging > Pair device with pairing code, then `adb pair` and `adb connect`).
-
-```sh
-./gradlew assembleRelease         # JDK 17+, Android SDK platform 34; Windows: gradlew.bat
-adb push app/build/outputs/apk/release/app-release.apk /data/local/tmp/weatherclock.apk
-adb shell pm install -r /data/local/tmp/weatherclock.apk
-adb shell settings put secure screensaver_components tv.weatherclock/.WeatherDream
+```text
+Install Weather Clock Dashboard on my Android TV for me.
+Read https://github.com/thespenceryan/weatherclock-dashboard/blob/main/AGENTS.md first and follow it step by step.
+I have no experience with this, so explain what I need to do on the TV in plain words, one step at a time,
+and ask before you change any setting on the TV.
 ```
 
-(`adb install` works too, but on Android 14 it can hang waiting for an on-screen confirmation.) The last line makes
-it the screensaver. It starts after the TV's idle timeout (10 minutes by default on the Chromecast).
+It will need you for a few things: turning on debugging on the TV, picking your city, and pressing buttons on your remote.
 
-To go back to the cleanyourtv clock:
-`adb shell settings put secure screensaver_components com.gathin.tvhome/.ClockDream`.
+## The manual way, in short
 
-## Settings
+You need a computer on the same network as the TV and about 20 minutes. If these lines mean nothing to you, use the
+[step-by-step install guide](docs/INSTALL.md) instead: it explains every one.
 
-Open the **Weather Clock** tile:
+```sh
+adb connect 192.168.1.50:5555          # your TV's address
+adb install -r weatherclock-dashboard.apk
+adb shell appops set tv.weatherclock.dashboard SYSTEM_ALERT_WINDOW allow
+adb shell settings put secure screensaver_components tv.weatherclock.dashboard/.WeatherDream
+adb shell am broadcast -n tv.weatherclock.dashboard/.OverlayReceiver -a tv.weatherclock.dashboard.TOGGLE_OVERLAY
+```
 
-- **Automatic** looks the city up from the IP address (the default).
-- Type a city and press **Search** to pick one by hand.
-- **Preview** shows the screensaver right away. The shell can't start a screensaver without root, so this is
-  also the quickest way to see a change.
+The last line shows the dashboard. Send it again to hide it. To do that from your remote, set up a
+[remote button](docs/REMOTE-BUTTON.md).
 
-Or set it from a computer: `adb shell am start -n tv.weatherclock/.SettingsActivity --es city "Lisbon"`
-(the first match), or `--ez auto true` for automatic.
+## Guides
 
-## How it is built
-
-| File | What it does |
+| Guide | For |
 |---|---|
-| `WeatherDream.java` | The screensaver (`DreamService`) |
-| `PreviewActivity.java` | The same scene as an ordinary screen, for Preview |
-| `WeatherScene.java` | Layout, drift, glow and the 30-minute refresh. Adapted from the cleanyourtv launcher's `ClockScene` |
-| `Weather.java` | Open-Meteo forecast and city search, IP location, cache, WMO weather codes as words and emoji |
-| `SettingsActivity.java` | City search, Automatic and Preview |
+| [Install](docs/INSTALL.md) | Getting it on the TV, from zero |
+| [Remote button](docs/REMOTE-BUTTON.md) | Switching the dashboard on and off with your remote |
+| [Home Assistant](docs/HOME-ASSISTANT.md) | Rooms, calendar and doorbell (optional) |
+| [Troubleshooting](docs/TROUBLESHOOTING.md) | When something doesn't work, and how to remove it |
+| [How it works](docs/HOW-IT-WORKS.md) | What happens inside, and building it yourself |
+| [AGENTS.md](AGENTS.md) | Instructions for AI agents |
+
+## Good to know
+
+- The music app is still running underneath, so **ads still play sound**, and YouTube's "Are you still watching?" can
+  stop the music. Hide the dashboard to answer it.
+- While the dashboard is up, your remote still controls the app underneath. **Home** closes the dashboard.
+- Tested over YouTube on a Sony TV with Google TV 14. Other Android TVs should work, but brands differ. If yours
+  doesn't, please [open an issue](https://github.com/thespenceryan/weatherclock-dashboard/issues).
+- It does not work on Apple TV, Roku, Samsung or LG TVs, and it isn't made for Fire TV.
+
+## Privacy
+
+No ads, no tracking, no account. The app talks only to:
+
+| Where | What for | What it sends |
+|---|---|---|
+| `api.open-meteo.com`, `air-quality-api.open-meteo.com` | Weather and air quality | Your city's coordinates |
+| `geocoding-api.open-meteo.com` | Finding a city by name | The name you type |
+| `ipwho.is`, or `get.geojs.io` if that fails | Finding your city by itself, once a day, only while location is on Automatic | Nothing extra; like any website they see your internet address |
+| Your own Home Assistant | Only if you set it up | Your token, to your own server |
+
+Your Home Assistant token is stored in the app's private storage on the TV. Other apps can't read or change it.
 
 ## Credits
 
-- The clock, date and glow are adapted from the [cleanyourtv](https://github.com/Gathin23/cleanyourtv) launcher
-  (MIT, © 2026 Gathin).
-- Weather data by [Open-Meteo](https://open-meteo.com/) (CC BY 4.0).
-- [Outfit](https://github.com/Outfitio/Outfit-Fonts) typeface, SIL Open Font License 1.1 (`FONT-LICENSE-OFL.txt`).
+This is a modified version of other people's free software, shared under the same MIT license:
 
-MIT licence, see `LICENSE`.
+- [**weatherclock-tv**](https://github.com/matyivagyok/weatherclock-tv) by matyivagyok: the original weather screensaver
+  this is built on.
+- [**cleanyourtv**](https://github.com/Gathin23/cleanyourtv) by Gathin: the clock scene that screensaver came from.
+- [Open-Meteo](https://open-meteo.com/): weather data ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)).
+- The cartoon in the pictures is [Big Buck Bunny](https://peach.blender.org/), (c) Blender Foundation
+  ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)).
+- [Outfit](https://github.com/Outfitio/Outfit-Fonts): the typeface ([SIL Open Font License 1.1](FONT-LICENSE-OFL.txt)).
+
+Added here: the overlay over a playing video, the corners (rooms, calendar, doorbell, sun, moon and air quality), and
+setup from a computer. The original authors are not involved in this version, so please report problems here, not to them.
+It is not affiliated with Google, YouTube, Home Assistant or tvQuickActions.
+
+## License
+
+[MIT](LICENSE). You can use, change and share it, as long as you keep the copyright notices.

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home Assistant at home usually has no certificate, and Android can't allow "home addresses only" here. So plain
+     http is allowed, and Home.urlAllowed refuses an http address outside the home network. Weather is always https. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

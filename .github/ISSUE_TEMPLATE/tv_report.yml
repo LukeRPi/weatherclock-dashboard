@@ -1,0 +1,23 @@
+name: It works on my TV
+description: Help others by telling us which TVs work
+labels: [tv report]
+body:
+  - type: input
+    id: tv
+    attributes:
+      label: Your TV or box, and its Android version
+    validations:
+      required: true
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What works?
+      options:
+        - label: Over a video
+        - label: The screensaver
+        - label: The remote button
+        - label: Home Assistant
+  - type: input
+    id: remote
+    attributes:
+      label: Which button app do you use?

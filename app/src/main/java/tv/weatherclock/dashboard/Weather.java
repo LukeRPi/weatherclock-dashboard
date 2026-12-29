@@ -1,4 +1,4 @@
-package tv.weatherclock;
+package tv.weatherclock.dashboard;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -32,7 +32,11 @@ final class Weather {
     private static final String PREFS = "weather";
     private static final String FORECAST_URL = "https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s"
             + "&current=temperature_2m,apparent_temperature,weather_code,is_day"
-            + "&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=4";
+            + "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset&timezone=auto&forecast_days=4"
+            + "&temperature_unit=%s";
+    /** US AQI for the same coordinates (Open-Meteo air quality, no key). */
+    private static final String AIR_URL =
+            "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=%s&longitude=%s&current=us_aqi";
     private static final String SEARCH_URL =
             "https://geocoding-api.open-meteo.com/v1/search?count=5&format=json&language=en&name=";
     /** Automatic location: the city of the TV's public IP address, looked up again once a day. */
@@ -55,6 +59,10 @@ final class Weather {
         int min;
         int code;
         boolean day;
+        /** Today's sunrise and sunset in local time ("6:48"), or null. */
+        String sunrise, sunset;
+        /** US AQI, or -1 when unknown. */
+        int aqi = -1;
         final List<Day> days = new ArrayList<>();
     }
 
@@ -77,6 +85,20 @@ final class Weather {
 
     private static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+    }
+
+    /** The units setting (HomeConfigReceiver), or what the TV's country uses. */
+    static boolean fahrenheit(Context c) {
+        String set = Home.prefs(c).getString("units", "");
+        if (set.toLowerCase(Locale.ROOT).startsWith("f")) return true;
+        if (set.toLowerCase(Locale.ROOT).startsWith("c")) return false;
+        String country = c.getResources().getConfiguration().getLocales().get(0).getCountry();
+        return java.util.Arrays.asList("US", "BS", "BZ", "KY", "LR", "PW", "FM", "MH").contains(country);
+    }
+
+    /** Drops the cached forecast, so the next start fetches a fresh one. */
+    static void forget(Context c) {
+        prefs(c).edit().remove("json").remove("fetchedAt").apply();
     }
 
     static String placeName(Context c) {
@@ -145,7 +167,9 @@ final class Weather {
         String json = p.getString("json", null);
         if (json == null) return null;
         try {
-            return parse(json, p.getLong("fetchedAt", 0), p.getString("place", ""));
+            Forecast f = parse(json, p.getLong("fetchedAt", 0), p.getString("place", ""));
+            f.aqi = p.getInt("aqi", -1);
+            return f;
         } catch (JSONException e) {
             return null;
         }
@@ -158,10 +182,18 @@ final class Weather {
         String lat = p.getString("lat", null);
         String lon = p.getString("lon", null);
         if (lat == null || lon == null) return null;
-        String json = get(String.format(Locale.US, FORECAST_URL, lat, lon));
+        String json = get(String.format(Locale.US, FORECAST_URL, lat, lon, fahrenheit(c) ? "fahrenheit" : "celsius"));
         long now = System.currentTimeMillis();
         Forecast f = parse(json, now, p.getString("place", ""));   // only a parseable answer is kept
-        p.edit().putString("json", json).putLong("fetchedAt", now).apply();
+        int aqi;
+        try {
+            aqi = new JSONObject(get(String.format(Locale.US, AIR_URL, lat, lon)))
+                    .getJSONObject("current").optInt("us_aqi", -1);
+        } catch (IOException | JSONException e) {
+            aqi = -1;   // air quality is extra: never lose the forecast over it
+        }
+        f.aqi = aqi;
+        p.edit().putString("json", json).putLong("fetchedAt", now).putInt("aqi", aqi).apply();
         return f;
     }
 
@@ -202,6 +234,8 @@ final class Weather {
         f.day = now.optInt("is_day", 1) == 1;
         f.max = (int) Math.round(max.getDouble(0));
         f.min = (int) Math.round(min.getDouble(0));
+        f.sunrise = clock(daily.optJSONArray("sunrise"));
+        f.sunset = clock(daily.optJSONArray("sunset"));
         for (int i = 1; i < time.length(); i++) {
             Day d = new Day();
             d.name = LocalDate.parse(time.getString(i)).getDayOfWeek()
@@ -212,6 +246,27 @@ final class Weather {
             f.days.add(d);
         }
         return f;
+    }
+
+    /** Today's entry of an Open-Meteo local time array ("2026-11-14T06:48") as "6:48", or null. */
+    private static String clock(JSONArray times) {
+        if (times == null || times.length() == 0) return null;
+        try {
+            return java.time.LocalDateTime.parse(times.getString(0))
+                    .format(java.time.format.DateTimeFormatter.ofPattern("h:mm", Locale.US));
+        } catch (JSONException | java.time.format.DateTimeParseException e) {
+            return null;
+        }
+    }
+
+    /** US AQI category, as on airnow.gov. */
+    static String aqiLabel(int aqi) {
+        if (aqi <= 50) return "Good";
+        if (aqi <= 100) return "Moderate";
+        if (aqi <= 150) return "Unhealthy for some";
+        if (aqi <= 200) return "Unhealthy";
+        if (aqi <= 300) return "Very unhealthy";
+        return "Hazardous";
     }
 
     /** WMO weather code as a short description. */

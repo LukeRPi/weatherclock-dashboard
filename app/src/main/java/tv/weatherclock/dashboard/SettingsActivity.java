@@ -1,4 +1,4 @@
-package tv.weatherclock;
+package tv.weatherclock.dashboard;
 
 import android.app.Activity;
 import android.content.Intent;
@@ -23,7 +23,7 @@ import java.util.concurrent.Executors;
 
 /**
  * Pick the city for the forecast (or go back to automatic location) and preview the screensaver. Also takes a
- * city from adb, picking the first match: am start -n tv.weatherclock/.SettingsActivity --es city "Budapest",
+ * city from adb, picking the first match: am start -n tv.weatherclock.dashboard/.SettingsActivity --es city "Budapest",
  * or --ez auto true for automatic.
  */
 public class SettingsActivity extends Activity {

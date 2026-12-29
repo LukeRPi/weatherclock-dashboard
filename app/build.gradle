@@ -3,15 +3,15 @@ plugins {
 }
 
 android {
-    namespace 'tv.weatherclock'
+    namespace 'tv.weatherclock.dashboard'
     compileSdk 34
 
     defaultConfig {
-        applicationId 'tv.weatherclock'
+        applicationId 'tv.weatherclock.dashboard'
         minSdk 26
         targetSdk 34
-        versionCode 1
-        versionName '1.0'
+        versionCode 20
+        versionName '2.0.0'
     }
 
     buildTypes {
@@ -19,7 +19,7 @@ android {
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
-            // Sideloaded over ADB, never published.
+            // Your own debug key: enough to sideload a build you made yourself.
             signingConfig signingConfigs.debug
         }
     }
