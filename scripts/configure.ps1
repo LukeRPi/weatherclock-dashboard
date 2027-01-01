@@ -205,7 +205,7 @@ function Get-DefaultWebcams {
             name = "Monte Pora - Pian del Termen"
             url = "https://live-image.panomax.com/cams/3651/recent_reduced.jpg"
             mode = "panorama"
-            cropX = 0.1014
+            cropX = 0.155
             cropY = 0.185
             zoom = 1.0
             haCameraEntity = ""
