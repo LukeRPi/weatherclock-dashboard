@@ -1,197 +1,383 @@
 #!/usr/bin/env bash
-# Interactive local setup for Weather Clock Dashboard (Samsung Tizen 3.0).
+# Interactive local setup for Weather Clock Dashboard (Samsung Tizen 3.0) — Linux / macOS.
 # Generates tizen/config.local.js (gitignored) without ever printing or committing your HA token.
+# Re-running this script preserves your existing token, URL, city, preferences, and rooms.
 set -euo pipefail
 
 ROOT_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 OUT_FILE="$ROOT_DIR/tizen/config.local.js"
+BUILD_SCRIPT="$ROOT_DIR/scripts/build-wgt.sh"
 
 if ! command -v python3 >/dev/null 2>&1; then
     echo "Errore: python3 è richiesto per eseguire questo script." >&2
     exit 1
 fi
 
-echo "=== Weather Clock Dashboard (Samsung Tizen 3.0) — Configurazione locale ==="
-echo "Il file generato ($OUT_FILE) è ignorato da git e resta solo sul tuo PC."
-echo
-
-read -r -p "Lingua [it/en] (default: it): " LANG_CHOICE
-LANG_CHOICE="${LANG_CHOICE:-it}"
-if [ "$LANG_CHOICE" != "en" ]; then LANG_CHOICE="it"; fi
-
-read -r -p "Unità temperatura [celsius/fahrenheit] (default: celsius): " UNITS_CHOICE
-UNITS_CHOICE="${UNITS_CHOICE:-celsius}"
-if [ "$UNITS_CHOICE" != "fahrenheit" ]; then UNITS_CHOICE="celsius"; fi
-
-read -r -p "Formato orologio 24h? [S/n] (default: S): " CLOCK24_IN
-if [[ "${CLOCK24_IN:-S}" =~ ^[Nn] ]]; then CLOCK24="false"; else CLOCK24="true"; fi
-
-read -r -p "Scala qualità aria [european/us] (default: european): " AQI_CHOICE
-AQI_CHOICE="${AQI_CHOICE:-european}"
-if [ "$AQI_CHOICE" != "us" ]; then AQI_CHOICE="european"; fi
-
-echo
-echo "--- Posizione Meteo ---"
-read -r -p "Inserisci la tua città (lascia vuoto per posizione automatica via IP): " CITY_QUERY
-
-LOC_AUTO="true"
-LOC_NAME=""
-LOC_LAT="null"
-LOC_LON="null"
-
-if [ -n "$CITY_QUERY" ]; then
-    echo "Ricerca coordinate su Open-Meteo per '$CITY_QUERY'..."
-    SEARCH_OUT="$(python3 - "$CITY_QUERY" "$LANG_CHOICE" <<'PY'
-import sys, json, urllib.request, urllib.parse
-q = sys.argv[1]
-lang = sys.argv[2]
-url = "https://geocoding-api.open-meteo.com/v1/search?count=5&format=json&language=" + urllib.parse.quote(lang) + "&name=" + urllib.parse.quote(q)
-try:
-    with urllib.request.urlopen(url, timeout=10) as resp:
-        data = json.loads(resp.read().decode("utf-8"))
-except Exception as e:
-    print("ERR:" + str(e))
-    sys.exit(0)
-results = data.get("results") or []
-for idx, r in enumerate(results, 1):
-    parts = [r.get("name", "")]
-    if r.get("admin1") and r.get("admin1") != r.get("name"):
-        parts.append(r["admin1"])
-    if r.get("country"):
-        parts.append(r["country"])
-    print(f"OPT|{idx}|{r.get('name','')}|{', '.join(parts)}|{r.get('latitude')}|{r.get('longitude')}")
-PY
-)"
-    if echo "$SEARCH_OUT" | grep -q "^OPT|"; then
-        echo "Risultati trovati:"
-        echo "$SEARCH_OUT" | awk -F'|' '{print "  " $2 ") " $4 " (" $5 ", " $6 ")"}'
-        read -r -p "Scegli numero [1] (oppure 0 per posizione automatica): " PICK
-        PICK="${PICK:-1}"
-        if [ "$PICK" != "0" ]; then
-            LINE="$(echo "$SEARCH_OUT" | awk -F'|' -v p="$PICK" '$2 == p {print; exit}')"
-            if [ -n "$LINE" ]; then
-                LOC_AUTO="false"
-                LOC_NAME="$(echo "$LINE" | awk -F'|' '{print $3}')"
-                LOC_LAT="$(echo "$LINE" | awk -F'|' '{print $5}')"
-                LOC_LON="$(echo "$LINE" | awk -F'|' '{print $6}')"
-                echo "Selezionata: $LOC_NAME ($LOC_LAT, $LOC_LON)"
-            fi
-        fi
-    else
-        echo "Nessun risultato trovato o errore di rete; puoi sempre impostare la città dal menu della TV."
-    fi
-fi
-
-echo
-echo "--- Home Assistant (opzionale: stanze/termostati) ---"
-read -r -p "Vuoi collegare Home Assistant per i sensori interni? [s/N]: " USE_HA
-
-HA_URL=""
-HA_TOKEN=""
-ROOMS_JSON="[]"
-
-if [[ "${USE_HA:-N}" =~ ^[SsYy] ]]; then
-    echo "Consigliato per Samsung Tizen 3.0 (2017): usa http:// in rete locale (es. http://192.168.1.50:8123)."
-    read -r -p "URL Home Assistant: " HA_URL
-    HA_URL="${HA_URL%/}"
-
-    # Read token silently without echoing to terminal
-    read -r -s -p "Long-Lived Access Token (input nascosto): " HA_TOKEN
-    echo
-
-    if [ -n "$HA_URL" ] && [ -n "$HA_TOKEN" ]; then
-        echo "Verifica connessione a $HA_URL/api/states ..."
-        HA_TOKEN_ENV="$HA_TOKEN" python3 - "$HA_URL" <<'PY' || true
-import os, sys, json, urllib.request
-url = sys.argv[1].rstrip("/") + "/api/states"
-token = os.environ.get("HA_TOKEN_ENV", "")
-req = urllib.request.Request(url, headers={"Authorization": "Bearer " + token})
-try:
-    with urllib.request.urlopen(req, timeout=8) as resp:
-        states = json.loads(resp.read().decode("utf-8"))
-except Exception as e:
-    print("Attenzione: impossibile contattare Home Assistant (" + str(e) + "). Puoi comunque inserire le entità manualmente.")
-    sys.exit(0)
-
-climates = []
-temps = []
-hums = []
-for s in states:
-    eid = s.get("entity_id", "")
-    attrs = s.get("attributes") or {}
-    dc = attrs.get("device_class", "")
-    fn = attrs.get("friendly_name", "")
-    if eid.startswith("climate."):
-        climates.append((eid, fn, attrs.get("current_temperature")))
-    elif eid.startswith("sensor.") and dc == "temperature":
-        temps.append((eid, fn, s.get("state")))
-    elif eid.startswith("sensor.") and dc == "humidity":
-        hums.append((eid, fn, s.get("state")))
-
-print("\nConnessione riuscita! Entità rilevate:")
-if climates:
-    print("  Termostati (climate.*):")
-    for eid, fn, val in climates[:25]:
-        print(f"    - {eid}  ({fn}: {val})")
-if temps:
-    print("  Sensori temperatura (sensor.*):")
-    for eid, fn, val in temps[:25]:
-        print(f"    - {eid}  ({fn}: {val})")
-if hums:
-    print("  Sensori umidità (sensor.*):")
-    for eid, fn, val in hums[:25]:
-        print(f"    - {eid}  ({fn}: {val})")
-PY
-        echo
-        echo "Aggiungi le stanze da mostrare (lascia vuoto il nome per terminare)."
-        ROOMS_LINES=""
-        while true; do
-            read -r -p "Nome stanza (es. Soggiorno, invio per finire): " R_NAME
-            if [ -z "$R_NAME" ]; then break; fi
-            read -r -p "  Entity temperatura o termostato (es. climate.soggiorno o sensor.temp): " R_ENT
-            if [ -z "$R_ENT" ]; then
-                echo "  Entity vuota, stanza saltata."
-                continue
-            fi
-            read -r -p "  Entity umidità separata (opzionale, invio per saltare): " R_HUM
-            ROOMS_LINES+="${R_NAME}"$'\t'"${R_ENT}"$'\t'"${R_HUM}"$'\n'
-        done
-
-        ROOMS_JSON="$(printf "%s" "$ROOMS_LINES" | python3 - <<'PY'
-import sys, json
-rooms = []
-for line in sys.stdin:
-    line = line.rstrip("\n")
-    if not line:
-        continue
-    parts = line.split("\t")
-    name = parts[0].strip()
-    ent = parts[1].strip() if len(parts) > 1 else ""
-    hum = parts[2].strip() if len(parts) > 2 else ""
-    if ent:
-        rooms.append({"name": name, "entity": ent, "humidityEntity": hum})
-print(json.dumps(rooms, ensure_ascii=False))
-PY
-)"
-    fi
-fi
-
-HA_TOKEN_ENV="$HA_TOKEN" python3 - "$OUT_FILE" "$LANG_CHOICE" "$UNITS_CHOICE" "$CLOCK24" "$AQI_CHOICE" \
-    "$LOC_AUTO" "$LOC_NAME" "$LOC_LAT" "$LOC_LON" "$HA_URL" "$ROOMS_JSON" <<'PY'
-import os, sys, json
+python3 - "$OUT_FILE" <<'PY'
+import getpass
+import json
+import os
+import re
+import sys
+import urllib.parse
+import urllib.request
 
 out_file = sys.argv[1]
-lang = sys.argv[2]
-units = sys.argv[3]
-clock24 = sys.argv[4] == "true"
-aqi = sys.argv[5]
-loc_auto = sys.argv[6] == "true"
-loc_name = sys.argv[7]
-loc_lat = None if sys.argv[8] == "null" else float(sys.argv[8])
-loc_lon = None if sys.argv[9] == "null" else float(sys.argv[9])
-ha_url = sys.argv[10]
-rooms = json.loads(sys.argv[11])
-ha_token = os.environ.get("HA_TOKEN_ENV", "")
+
+def load_existing(path):
+    if not os.path.exists(path):
+        return None
+    try:
+        with open(path, "r", encoding="utf-8") as f:
+            raw = f.read()
+        s = raw.find("{")
+        e = raw.rfind("}")
+        if s < 0 or e <= s:
+            return None
+        return json.loads(raw[s:e + 1])
+    except Exception as exc:
+        print(f"Nota: impossibile leggere la configurazione esistente ({exc}). Si parte da zero.")
+        return None
+
+def suggest_room_name(friendly, entity_id):
+    name = (friendly or "").strip()
+    if not name:
+        name = re.sub(r"^[a-z_]+\.", "", entity_id).replace("_", " ")
+    cleaned = re.sub(
+        r"\b(temperatura|temperature|temp|termostato|thermostat|umidita|umidità|humidity|sensore|sensor)\b",
+        "",
+        name,
+        flags=re.IGNORECASE,
+    )
+    cleaned = re.sub(r"\s+", " ", cleaned).strip(" -_:")
+    return cleaned or name
+
+def match_score(hint, entity_id, friendly):
+    if not hint:
+        return 0
+    hay = f"{entity_id} {friendly}".lower()
+    tokens = [t for t in re.split(r"[^a-z0-9]+", hint.lower()) if len(t) >= 3]
+    return sum(1 for t in tokens if t in hay)
+
+def pick_sensor(title, items, optional=False, match_hint=""):
+    filt = ""
+    while True:
+        if filt:
+            shown = [it for it in items if filt.lower() in f"{it['entity_id']} {it['friendly_name']}".lower()]
+        else:
+            shown = list(items)
+
+        suggested = -1
+        if match_hint and shown:
+            best = 0
+            for idx, it in enumerate(shown):
+                sc = match_score(match_hint, it["entity_id"], it["friendly_name"])
+                if sc > best:
+                    best = sc
+                    suggested = idx
+
+        print()
+        if filt:
+            print(f"{title} (filtro: '{filt}' — {len(shown)} trovati):")
+        else:
+            print(f"{title} ({len(shown)} trovati):")
+
+        if not shown:
+            print("  (Nessun sensore corrisponde al filtro. Scrivi '/' per mostrare tutto.)")
+        else:
+            for idx, it in enumerate(shown, 1):
+                mark = "  <-- suggerito" if (idx - 1) == suggested else ""
+                print(f"  {idx:2d}) [{it['kind']:<10}] {it['friendly_name']:<30} {it['preview']:<16} ({it['entity_id']}){mark}")
+
+        print()
+        if optional:
+            if suggested >= 0:
+                prompt = f"Numero [0=nessuno, {suggested + 1}=suggerito], '/testo' filtra, entity_id manuale (Invio=nessuno): "
+            else:
+                prompt = "Numero [0=nessuno], '/testo' filtra, entity_id manuale (Invio=nessuno): "
+        else:
+            prompt = "Numero dalla lista, '/testo' per filtrare, entity_id manuale, o Invio per annullare: "
+
+        ans = input(prompt).strip()
+        if not ans or (optional and ans == "0"):
+            return None
+        if ans.startswith("/"):
+            filt = ans[1:].strip()
+            continue
+        if ans.isdigit():
+            n = int(ans)
+            if 1 <= n <= len(shown):
+                return shown[n - 1]
+            print(f"Numero non valido (scegli tra 1 e {len(shown)}).")
+            continue
+        if "." in ans:
+            return {
+                "entity_id": ans,
+                "friendly_name": ans,
+                "kind": "Termostato" if ans.startswith("climate.") else "Sensore",
+                "has_humidity": False,
+                "preview": "",
+            }
+        filt = ans
+
+print("=== Weather Clock Dashboard (Samsung Tizen 3.0) — Configurazione locale ===")
+print(f"Il file generato ({out_file}) è ignorato da git e resta solo sul tuo PC.")
+
+existing = load_existing(out_file)
+if existing:
+    print("Configurazione esistente caricata: premi Invio per mantenere i valori attuali (incluso il token HA).")
+print()
+
+lang = existing.get("language", "it") if existing else "it"
+if lang not in ("it", "en"):
+    lang = "it"
+units = existing.get("units", "celsius") if existing else "celsius"
+if units not in ("celsius", "fahrenheit"):
+    units = "celsius"
+clock24 = bool(existing.get("clock24h", True)) if existing else True
+aqi = existing.get("aqiScale", "european") if existing else "european"
+if aqi not in ("european", "us"):
+    aqi = "european"
+http_fb = bool(existing.get("weatherHttpFallback", True)) if existing else True
+weather_base = str(existing.get("weatherApiBase", "") or "") if existing else ""
+
+loc = (existing.get("location") or {}) if existing else {}
+loc_auto = bool(loc.get("auto", True))
+loc_name = str(loc.get("name", "") or "")
+loc_lat = loc.get("lat")
+loc_lon = loc.get("lon")
+
+ha = (existing.get("homeAssistant") or {}) if existing else {}
+ha_url = str(ha.get("url", "") or "").strip().rstrip("/")
+ha_token = str(ha.get("token", "") or "").strip()
+rooms = []
+for r in (ha.get("rooms") or []):
+    if isinstance(r, dict) and r.get("entity"):
+        rooms.append({
+            "name": str(r.get("name") or r["entity"]),
+            "entity": str(r["entity"]),
+            "humidityEntity": str(r.get("humidityEntity") or ""),
+        })
+
+edit_general = True
+if existing:
+    city_lbl = "Automatica" if loc_auto else (loc_name or "Manuale")
+    print(f"Impostazioni generali attuali: lingua={lang}, unità={units}, 24h={clock24}, aria={aqi}, città={city_lbl}")
+    if not input("Vuoi modificare lingua, unità o città? [s/N]: ").strip().lower().startswith(("s", "y")):
+        edit_general = False
+
+if edit_general:
+    v = input(f"Lingua [it/en] (default: {lang}): ").strip().lower()
+    if v in ("it", "en"):
+        lang = v
+
+    v = input(f"Unità temperatura [celsius/fahrenheit] (default: {units}): ").strip().lower()
+    if v in ("celsius", "fahrenheit"):
+        units = v
+
+    def_c = "S" if clock24 else "N"
+    v = input(f"Formato orologio 24h? [S/N] (default: {def_c}): ").strip().lower()
+    if v.startswith("n"):
+        clock24 = False
+    elif v.startswith(("s", "y")):
+        clock24 = True
+
+    v = input(f"Scala qualità aria [european/us] (default: {aqi}): ").strip().lower()
+    if v in ("european", "us"):
+        aqi = v
+
+    print("\n--- Posizione Meteo ---")
+    if not loc_auto and loc_name:
+        prompt = f"Città [attuale: {loc_name}] (Invio per mantenere, 'auto' per IP, o scrivi nuova città): "
+    else:
+        prompt = "Inserisci la tua città (lascia vuoto per posizione automatica via IP): "
+    city_q = input(prompt).strip()
+    if city_q.lower() == "auto":
+        loc_auto, loc_name, loc_lat, loc_lon = True, "", None, None
+    elif city_q:
+        try:
+            url = (
+                "https://geocoding-api.open-meteo.com/v1/search?count=5&format=json"
+                f"&language={urllib.parse.quote(lang)}&name={urllib.parse.quote(city_q)}"
+            )
+            with urllib.request.urlopen(url, timeout=10) as resp:
+                results = (json.loads(resp.read().decode("utf-8")).get("results")) or []
+            if results:
+                print("Risultati trovati:")
+                for idx, r in enumerate(results, 1):
+                    parts = [r.get("name", "")]
+                    if r.get("admin1") and r.get("admin1") != r.get("name"):
+                        parts.append(r["admin1"])
+                    if r.get("country"):
+                        parts.append(r["country"])
+                    print(f"  {idx}) {', '.join(parts)} ({r.get('latitude')}, {r.get('longitude')})")
+                pick = input("Scegli numero [1] (oppure 0 per posizione automatica): ").strip() or "1"
+                if pick == "0":
+                    loc_auto, loc_name, loc_lat, loc_lon = True, "", None, None
+                elif pick.isdigit() and 1 <= int(pick) <= len(results):
+                    chosen = results[int(pick) - 1]
+                    loc_auto = False
+                    loc_name = str(chosen.get("name", ""))
+                    loc_lat = float(chosen["latitude"])
+                    loc_lon = float(chosen["longitude"])
+                    print(f"Selezionata: {loc_name} ({loc_lat}, {loc_lon})")
+            else:
+                print("Nessun risultato trovato; mantenuta la posizione precedente.")
+        except Exception as exc:
+            print(f"Errore ricerca coordinate ({exc}); mantenuta la posizione precedente.")
+
+print("\n--- Home Assistant (stanze / termostati) ---")
+has_existing_ha = bool(ha_url or ha_token)
+if has_existing_ha:
+    use_ha = not input("Mantieni/modifica Home Assistant? [S/n] (default: S): ").strip().lower().startswith("n")
+else:
+    use_ha = input("Vuoi collegare Home Assistant per i sensori interni? [s/N]: ").strip().lower().startswith(("s", "y"))
+
+if not use_ha:
+    if has_existing_ha and input("Vuoi rimuovere la configurazione Home Assistant salvata? [s/N]: ").strip().lower().startswith(("s", "y")):
+        ha_url, ha_token, rooms = "", "", []
+else:
+    print("Consigliato per Samsung Tizen 3.0 (2017): usa http:// in rete locale (es. http://192.168.1.50:8123).")
+    if ha_url:
+        in_url = input(f"URL Home Assistant [attuale: {ha_url}] (Invio per mantenere): ").strip().rstrip("/")
+        if in_url:
+            ha_url = in_url
+    else:
+        ha_url = input("URL Home Assistant: ").strip().rstrip("/")
+
+    if ha_token:
+        new_tok = getpass.getpass("Long-Lived Access Token [già salvato: Invio per mantenerlo, o incolla nuovo token]: ").strip()
+    else:
+        new_tok = getpass.getpass("Long-Lived Access Token (input nascosto): ").strip()
+
+    if new_tok:
+        ha_token = new_tok
+        print("Nuovo token acquisito.")
+    elif ha_token:
+        print("Token esistente mantenuto.")
+
+    temp_sources = []
+    hum_sources = []
+    connected = False
+
+    if ha_url and ha_token:
+        print(f"Connessione a {ha_url}/api/states ...")
+        try:
+            req = urllib.request.Request(f"{ha_url}/api/states", headers={"Authorization": f"Bearer {ha_token}"})
+            with urllib.request.urlopen(req, timeout=10) as resp:
+                states = json.loads(resp.read().decode("utf-8"))
+            connected = True
+            for s in states:
+                eid = str(s.get("entity_id", ""))
+                attrs = s.get("attributes") or {}
+                fn = str(attrs.get("friendly_name") or eid)
+                dc = str(attrs.get("device_class") or "")
+                uom = str(attrs.get("unit_of_measurement") or "")
+                if eid.startswith("climate."):
+                    ct = attrs.get("current_temperature")
+                    ch = attrs.get("current_humidity")
+                    prev = f"{ct if ct is not None else 'n/d'} C" + (f" / {ch}%" if ch is not None else "")
+                    temp_sources.append({
+                        "entity_id": eid,
+                        "friendly_name": fn,
+                        "kind": "Termostato",
+                        "has_humidity": ch is not None,
+                        "preview": prev,
+                    })
+                elif eid.startswith("sensor."):
+                    is_temp = dc == "temperature" or uom in ("°C", "°F", "C", "F")
+                    is_hum = dc == "humidity" or (uom == "%" and bool(re.search(r"hum|umid|rh", eid, re.I)))
+                    if is_temp:
+                        unit_lbl = "F" if "F" in uom else "C"
+                        temp_sources.append({
+                            "entity_id": eid,
+                            "friendly_name": fn,
+                            "kind": "Sensore",
+                            "has_humidity": False,
+                            "preview": f"{s.get('state')} {unit_lbl}",
+                        })
+                    if is_hum:
+                        hum_sources.append({
+                            "entity_id": eid,
+                            "friendly_name": fn,
+                            "kind": "Umidità",
+                            "has_humidity": True,
+                            "preview": f"{s.get('state')}%",
+                        })
+            temp_sources.sort(key=lambda x: (x["kind"], x["friendly_name"].lower()))
+            hum_sources.sort(key=lambda x: x["friendly_name"].lower())
+            print(f"Connessione riuscita! Trovati {len(temp_sources)} sensori temperatura/termostati e {len(hum_sources)} sensori umidità.")
+        except Exception as exc:
+            print(f"Attenzione: impossibile contattare Home Assistant ({exc}). Puoi inserire gli entity_id manualmente.")
+
+        while True:
+            print(f"\n--- Stanze configurate ({len(rooms)}) ---")
+            if not rooms:
+                print("  (Nessuna stanza configurata)")
+            else:
+                for idx, rm in enumerate(rooms, 1):
+                    hum_txt = f"  +  {rm['humidityEntity']}" if rm.get("humidityEntity") else ""
+                    print(f"  {idx}) {rm['name']:<18} -> {rm['entity']}{hum_txt}")
+
+            print("\n  [A] Aggiungi stanza (selettore guidato)")
+            if rooms:
+                print("  [R] Rimuovi una stanza")
+                print("  [S] Svuota lista stanze")
+            print("  [F] Fine e salva configurazione")
+
+            def_act = "A" if not rooms else "F"
+            act = (input(f"Scelta [default: {def_act}]: ").strip().upper() or def_act)
+
+            if act == "F":
+                break
+            if act == "S" and rooms:
+                rooms = []
+                print("Lista stanze svuotata.")
+                continue
+            if act == "R" and rooms:
+                rem = input(f"Numero della stanza da rimuovere (1-{len(rooms)}, Invio per annullare): ").strip()
+                if rem.isdigit() and 1 <= int(rem) <= len(rooms):
+                    removed = rooms.pop(int(rem) - 1)
+                    print(f"Rimossa: {removed['name']}")
+                continue
+            if act == "A":
+                if connected and temp_sources:
+                    chosen = pick_sensor("Seleziona TEMPERATURA o TERMOSTATO", temp_sources, optional=False)
+                    if not chosen:
+                        continue
+                else:
+                    man = input("Entity temperatura o termostato (es. climate.soggiorno, Invio per annullare): ").strip()
+                    if not man:
+                        continue
+                    chosen = {
+                        "entity_id": man,
+                        "friendly_name": man,
+                        "kind": "Termostato" if man.startswith("climate.") else "Sensore",
+                        "has_humidity": False,
+                    }
+
+                sugg_name = suggest_room_name(chosen["friendly_name"], chosen["entity_id"])
+                final_name = input(f"Nome stanza da mostrare sulla TV [{sugg_name}] (Invio per confermare): ").strip() or sugg_name
+
+                pick_hum = True
+                if chosen.get("has_humidity"):
+                    pick_hum = input("Questo termostato include già l'umidità. Vuoi comunque abbinare un sensore separato? [s/N]: ").strip().lower().startswith(("s", "y"))
+
+                final_hum = ""
+                if pick_hum:
+                    if connected and hum_sources:
+                        ch_hum = pick_sensor(f"Seleziona UMIDITÀ opzionale per '{final_name}'", hum_sources, optional=True, match_hint=final_name)
+                        if ch_hum:
+                            final_hum = ch_hum["entity_id"]
+                    else:
+                        final_hum = input("Entity umidità separata (opzionale, Invio per saltare): ").strip()
+
+                rooms.append({
+                    "name": final_name,
+                    "entity": chosen["entity_id"],
+                    "humidityEntity": final_hum,
+                })
+                print(f"Stanza aggiunta: {final_name} ({chosen['entity_id']})")
 
 cfg = {
     "language": lang,
@@ -204,8 +390,8 @@ cfg = {
         "lat": loc_lat,
         "lon": loc_lon,
     },
-    "weatherHttpFallback": True,
-    "weatherApiBase": "",
+    "weatherHttpFallback": http_fb,
+    "weatherApiBase": weather_base,
     "homeAssistant": {
         "url": ha_url,
         "token": ha_token,
@@ -220,8 +406,13 @@ header = (
 with open(out_file, "w", encoding="utf-8") as f:
     f.write(header + json.dumps(cfg, indent=4, ensure_ascii=False) + ";\n")
 os.chmod(out_file, 0o600)
+print(f"\nConfigurazione salvata in: {out_file} (permessi 600, ignorato da git).")
 PY
 
 echo
-echo "Configurazione salvata in: $OUT_FILE (permessi 600, ignorato da git)."
-echo "Prossimo passo: esegui ./scripts/build-wgt.sh per impacchettare il file .wgt."
+read -r -p "Vuoi generare subito il pacchetto .wgt aggiornato? [S/n]: " BUILD_NOW
+if [[ ! "${BUILD_NOW:-S}" =~ ^[Nn] ]]; then
+    bash "$BUILD_SCRIPT"
+else
+    echo "Quando vuoi impacchettare il .wgt esegui: bash scripts/build-wgt.sh"
+fi
