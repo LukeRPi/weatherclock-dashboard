@@ -67,6 +67,15 @@
             <div id="webcam-view" class="webcam-view is-hidden">
                 <canvas id="webcam-canvas" width="1920" height="1080"></canvas>
 
+                <!-- Permanent Corner Telemetry Badge (e.g. Panomax live temperature & wind) -->
+                <div id="webcam-badge" class="webcam-badge is-hidden">
+                    <span id="webcam-badge-temp" class="webcam-badge-temp"></span>
+                    <span id="webcam-badge-wind-wrap" class="webcam-badge-wind-wrap is-hidden">
+                        <span id="webcam-badge-wind-icon" class="webcam-badge-wind-icon" aria-hidden="true"></span>
+                        <span id="webcam-badge-wind" class="webcam-badge-wind"></span>
+                    </span>
+                </div>
+
                 <div id="webcam-message" class="webcam-message is-hidden">
                     <div id="webcam-message-title" class="webcam-message-title"></div>
                     <div id="webcam-message-sub" class="webcam-message-sub is-hidden"></div>

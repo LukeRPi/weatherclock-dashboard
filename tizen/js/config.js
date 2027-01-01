@@ -35,7 +35,8 @@
                 cropX: 0.155,
                 cropY: 0.185,
                 zoom: 1.0,
-                haCameraEntity: ''
+                haCameraEntity: '',
+                panomaxCamId: '3651'
             },
             {
                 name: 'Presolana Donico',
@@ -44,7 +45,8 @@
                 cropX: 0.5,
                 cropY: 0.5,
                 zoom: 1.0,
-                haCameraEntity: ''
+                haCameraEntity: '',
+                panomaxCamId: ''
             }
         ]
     };
@@ -185,6 +187,14 @@
         return v;
     }
 
+    function extractPanomaxId(url) {
+        if (typeof url !== 'string' || url.indexOf('panomax.com') === -1) {
+            return '';
+        }
+        var m = url.match(/\/cams\/(\d+)\//);
+        return m ? m[1] : '';
+    }
+
     function normalizeWebcams(rawCams) {
         var out = [];
         if (!rawCams || typeof rawCams.length !== 'number') {
@@ -202,6 +212,7 @@
                 continue;
             }
             var mode = c.mode === 'panorama' ? 'panorama' : 'standard';
+            var panoId = trimStr(c.panomaxCamId || '') || extractPanomaxId(url);
             out.push({
                 name: trimStr(c.name) || ('Webcam ' + (out.length + 1)),
                 url: url,
@@ -209,7 +220,8 @@
                 cropX: clampNum(c.cropX, 0, 1, mode === 'panorama' ? 0.1 : 0.5),
                 cropY: clampNum(c.cropY, 0, 1, 0.5),
                 zoom: clampNum(c.zoom, 1, 4, 1.0),
-                haCameraEntity: haCam
+                haCameraEntity: haCam,
+                panomaxCamId: panoId
             });
         }
         return out;

@@ -134,7 +134,13 @@
             '<path d="M12,2a10,10 0 1,1 0,20a10,10 0 1,1 0,-20z" fill="none" stroke="rgba(255,255,255,0.502)" stroke-width="1.6"/>' +
             '<path d="M12,5a7,7 0 1,1 0,14a7,7 0 1,1 0,-14z" fill="rgba(255,255,255,0.078)" stroke="rgba(255,255,255,0.502)" stroke-width="1"/>' +
             '<path d="M8.2,14.6a4.6,4.6 0 1,1 7.6,0" fill="none" stroke="#F0883E" stroke-width="1.4" stroke-linecap="round"/>' +
-            '</svg>'
+            '</svg>',
+
+        wind:
+            '<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">' +
+            '<path d="M3,8h11.5a2.5,2.5 0 1,0 -2.5,-2.5M3,12h15a2.5,2.5 0 1,1 -2.5,2.5M3,16h8.5a2,2 0 1,1 -2,2" ' +
+            'fill="none" stroke="rgba(255,255,255,0.82)" stroke-width="1.8" ' +
+            'stroke-linecap="round" stroke-linejoin="round"/></svg>'
     };
 
     function weatherSvg(code, isDay) {
