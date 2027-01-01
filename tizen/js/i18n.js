@@ -272,12 +272,28 @@
         return p.eaqi[5];
     }
 
+    function formatDecimalTemp(val, lang) {
+        if (typeof val !== 'number' || !isFinite(val) || isNaN(val)) {
+            return '\u2013';
+        }
+        var rounded = Math.round(val * 10) / 10;
+        if (rounded === 0) {
+            rounded = 0;
+        }
+        var str = rounded.toFixed(1);
+        if (lang !== 'en') {
+            str = str.replace('.', ',');
+        }
+        return str + '\u00B0';
+    }
+
     var api = {
         get: getPack,
         formatClock: formatClock,
         formatDate: formatDate,
         shortWeekdayFromIso: shortWeekdayFromIso,
         formatSunTime: formatSunTime,
+        formatDecimalTemp: formatDecimalTemp,
         describeWmo: describeWmo,
         aqiLabel: aqiLabel
     };

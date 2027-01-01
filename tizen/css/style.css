@@ -376,7 +376,7 @@ body {
 }
 
 .room-info {
-    width: 230px;
+    width: 214px;
     display: -webkit-flex;
     display: flex;
     -webkit-flex-direction: column;
@@ -409,7 +409,7 @@ body {
 
 .room-temp {
     margin-left: 18px;
-    min-width: 72px;
+    min-width: 108px;
     text-align: right;
     font-family: 'Outfit', sans-serif;
     font-weight: 300;

@@ -253,9 +253,7 @@
             } else if (r.action === 'cooling') {
                 tempEl.className += ' is-cooling';
             }
-            tempEl.textContent = (typeof r.temp === 'number' && !isNaN(r.temp))
-                ? (Math.round(r.temp) + '\u00B0')
-                : '\u2013';
+            tempEl.textContent = I18n.formatDecimalTemp(r.temp, cfg.language);
 
             row.appendChild(info);
             row.appendChild(tempEl);
