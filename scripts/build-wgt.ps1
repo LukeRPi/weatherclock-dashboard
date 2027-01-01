@@ -53,11 +53,29 @@ if ($SignProfile) {
     }
     Write-Host "[build-wgt] Pacchetto firmato creato: $OutWgt" -ForegroundColor Green
 } else {
-    Write-Host "[build-wgt] Creazione archivio .wgt non firmato (pronto per firma via Apps2Samsung / Tizen Studio)..."
+    Write-Host "[build-wgt] Creazione archivio .wgt non firmato (percorsi POSIX '/' per Tizen)..."
+    Add-Type -AssemblyName System.IO.Compression
     Add-Type -AssemblyName System.IO.Compression.FileSystem
-    [System.IO.Compression.ZipFile]::CreateFromDirectory($StageDir, $OutWgt)
+    $StageFull = (Resolve-Path $StageDir).Path
+    $Zip = [System.IO.Compression.ZipFile]::Open($OutWgt, [System.IO.Compression.ZipArchiveMode]::Create)
+    $Count = 0
+    try {
+        $Files = Get-ChildItem -Path $StageFull -Recurse -File | Sort-Object FullName
+        foreach ($File in $Files) {
+            $Rel = $File.FullName.Substring($StageFull.Length).TrimStart('\', '/').Replace('\', '/')
+            [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile(
+                $Zip,
+                $File.FullName,
+                $Rel,
+                [System.IO.Compression.CompressionLevel]::Optimal
+            ) | Out-Null
+            $Count++
+        }
+    } finally {
+        $Zip.Dispose()
+    }
     $Size = (Get-Item $OutWgt).Length
-    Write-Host "[build-wgt] Creato: $OutWgt ($Size bytes)" -ForegroundColor Green
+    Write-Host "[build-wgt] Creato: $OutWgt ($Size bytes, $Count file)" -ForegroundColor Green
 }
 
 if ($TvIp) {
