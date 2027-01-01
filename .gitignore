@@ -12,3 +12,14 @@ out/
 *.idsig
 .env
 *.token
+
+# Tizen local secrets & build artifacts
+tizen/config.local.js
+out-tizen/
+*.wgt
+*.p12
+tizen/.buildResult/
+tizen/.settings/
+tizen/.project
+tizen/.tproject
+

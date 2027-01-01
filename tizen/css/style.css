@@ -1,0 +1,811 @@
+/*
+ * Weather Clock Dashboard — Samsung Tizen 3.0 (Chromium M47) Stylesheet
+ *
+ * Strictly Chromium M47 compatible:
+ * - No CSS Grid
+ * - No CSS Custom Properties (var(--...))
+ * - No Flexbox gap property
+ * - Static Outfit TTF weights (200, 300, 400, 500)
+ */
+
+@font-face {
+    font-family: 'Outfit';
+    src: url('../assets/fonts/outfit-200.ttf') format('truetype');
+    font-weight: 200;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'Outfit';
+    src: url('../assets/fonts/outfit-300.ttf') format('truetype');
+    font-weight: 300;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'Outfit';
+    src: url('../assets/fonts/outfit-400.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+}
+
+@font-face {
+    font-family: 'Outfit';
+    src: url('../assets/fonts/outfit-500.ttf') format('truetype');
+    font-weight: 500;
+    font-style: normal;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+html,
+body {
+    width: 100%;
+    height: 100%;
+    background-color: #000000;
+    color: #FFFFFF;
+    font-family: 'Outfit', sans-serif;
+    overflow: hidden;
+    -webkit-font-smoothing: antialiased;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+#viewport {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: #000000;
+}
+
+#stage {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1920px;
+    height: 1080px;
+    background-color: #000000;
+    overflow: hidden;
+    -webkit-transform-origin: 0 0;
+    transform-origin: 0 0;
+}
+
+.is-hidden {
+    display: none !important;
+}
+
+/* ==========================================================================
+   Ambient Radial Glow (dual-layer GPU cross-fade)
+   ========================================================================== */
+
+.ambient-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1920px;
+    height: 1080px;
+    pointer-events: none;
+    opacity: 0;
+    -webkit-transform: translateZ(0);
+    transform: translateZ(0);
+    -webkit-transition: opacity 8s linear;
+    transition: opacity 8s linear;
+}
+
+/* ==========================================================================
+   Centered Clock, Date & Weather
+   ========================================================================== */
+
+#content {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    -webkit-transform: translate(-50%, -50%);
+    transform: translate(-50%, -50%);
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-direction: column;
+    flex-direction: column;
+    -webkit-align-items: center;
+    align-items: center;
+    text-align: center;
+    opacity: 0;
+    -webkit-transition: opacity 1.2s ease-out;
+    transition: opacity 1.2s ease-out;
+}
+
+#content.is-visible {
+    opacity: 1;
+}
+
+#clock {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 200;
+    font-size: 240px;
+    line-height: 0.96;
+    letter-spacing: -0.04em;
+    color: rgba(255, 255, 255, 0.902);
+    white-space: nowrap;
+}
+
+#date {
+    margin-top: 12px;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 400;
+    font-size: 36px;
+    line-height: 1.2;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.549);
+    white-space: nowrap;
+}
+
+#weather {
+    margin-top: 80px;
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-direction: column;
+    flex-direction: column;
+    -webkit-align-items: center;
+    align-items: center;
+}
+
+.now-row {
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-direction: row;
+    flex-direction: row;
+    -webkit-align-items: center;
+    align-items: center;
+    -webkit-justify-content: center;
+    justify-content: center;
+}
+
+.now-icon {
+    width: 84px;
+    height: 84px;
+    display: -webkit-flex;
+    display: flex;
+    -webkit-align-items: center;
+    align-items: center;
+    -webkit-justify-content: center;
+    justify-content: center;
+    -webkit-flex-shrink: 0;
+    flex-shrink: 0;
+}
+
+.now-icon svg {
+    width: 84px;
+    height: 84px;
+    display: block;
+}
+
+#now-temp {
+    margin-left: 28px;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 300;
+    font-size: 108px;
+    line-height: 1;
+    color: rgba(255, 255, 255, 0.902);
+    white-space: nowrap;
+}
+
+.now-meta {
+    margin-left: 40px;
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-direction: column;
+    flex-direction: column;
+    -webkit-align-items: flex-start;
+    align-items: flex-start;
+    text-align: left;
+}
+
+#now-text {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 400;
+    font-size: 40px;
+    line-height: 1.15;
+    color: rgba(255, 255, 255, 0.80);
+    white-space: nowrap;
+}
+
+#now-detail {
+    margin-top: 6px;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 400;
+    font-size: 30px;
+    line-height: 1.2;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.502);
+    white-space: pre;
+}
+
+.days-row {
+    margin-top: 44px;
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-direction: row;
+    flex-direction: row;
+    -webkit-align-items: flex-start;
+    align-items: flex-start;
+    -webkit-justify-content: center;
+    justify-content: center;
+}
+
+.day-col {
+    width: 184px;
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-direction: column;
+    flex-direction: column;
+    -webkit-align-items: center;
+    align-items: center;
+    text-align: center;
+}
+
+.day-col + .day-col {
+    margin-left: 28px;
+}
+
+.day-name {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 500;
+    font-size: 26px;
+    line-height: 1.2;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.549);
+}
+
+.day-icon {
+    width: 56px;
+    height: 56px;
+    margin-top: 10px;
+    margin-bottom: 10px;
+    display: -webkit-flex;
+    display: flex;
+    -webkit-align-items: center;
+    align-items: center;
+    -webkit-justify-content: center;
+    justify-content: center;
+}
+
+.day-icon svg {
+    width: 56px;
+    height: 56px;
+    display: block;
+}
+
+.day-temps {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 400;
+    font-size: 32px;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    color: rgba(255, 255, 255, 0.702);
+    white-space: pre;
+}
+
+#place {
+    margin-top: 36px;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 500;
+    font-size: 24px;
+    line-height: 1.2;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.349);
+}
+
+/* ==========================================================================
+   Bottom-Left Corner: Home Assistant Indoor Rooms
+   ========================================================================== */
+
+#indoor {
+    position: absolute;
+    bottom: 80px;
+    left: 96px;
+    max-width: 500px;
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-direction: column;
+    flex-direction: column;
+    -webkit-align-items: flex-start;
+    align-items: flex-start;
+}
+
+.corner-header {
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-direction: row;
+    flex-direction: row;
+    -webkit-align-items: center;
+    align-items: center;
+}
+
+.corner-icon {
+    width: 24px;
+    height: 24px;
+    display: inline-block;
+    -webkit-flex-shrink: 0;
+    flex-shrink: 0;
+}
+
+.corner-icon svg {
+    width: 24px;
+    height: 24px;
+    display: block;
+}
+
+.corner-title {
+    margin-left: 12px;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 500;
+    font-size: 20px;
+    line-height: 1.2;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.502);
+}
+
+#indoor-rooms {
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-direction: column;
+    flex-direction: column;
+}
+
+.room-row {
+    margin-top: 10px;
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-direction: row;
+    flex-direction: row;
+    -webkit-align-items: center;
+    align-items: center;
+}
+
+.room-row:first-child {
+    margin-top: 14px;
+}
+
+.room-info {
+    width: 230px;
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-direction: column;
+    flex-direction: column;
+}
+
+.room-name {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 400;
+    font-size: 24px;
+    line-height: 1.2;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.62);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.room-set {
+    margin-top: 2px;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 400;
+    font-size: 17px;
+    line-height: 1.2;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.451);
+}
+
+.room-temp {
+    margin-left: 18px;
+    min-width: 72px;
+    text-align: right;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 300;
+    font-size: 40px;
+    line-height: 1.05;
+    color: #FFFFFF;
+    white-space: nowrap;
+}
+
+.room-temp.is-heating {
+    color: #FF6A57;
+}
+
+.room-temp.is-cooling {
+    color: #5AA9FF;
+}
+
+.room-hum {
+    margin-left: 18px;
+    min-width: 58px;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 400;
+    font-size: 24px;
+    line-height: 1.2;
+    color: rgba(255, 255, 255, 0.62);
+    white-space: nowrap;
+}
+
+/* Compact indoor layout when 5+ rooms are configured */
+#indoor.is-compact .room-row {
+    margin-top: 6px;
+}
+
+#indoor.is-compact .room-name {
+    font-size: 21px;
+}
+
+#indoor.is-compact .room-temp {
+    font-size: 34px;
+}
+
+#indoor.is-compact .room-hum {
+    font-size: 21px;
+}
+
+#indoor-legend {
+    margin-top: 16px;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 400;
+    font-size: 16px;
+    line-height: 1.2;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.451);
+    white-space: nowrap;
+}
+
+.legend-item {
+    display: inline-block;
+}
+
+.legend-gap {
+    margin-left: 22px;
+}
+
+.dot {
+    font-size: 14px;
+    vertical-align: 1px;
+}
+
+.dot-heat {
+    color: #FF6A57;
+}
+
+.dot-cool {
+    color: #5AA9FF;
+}
+
+.dot-idle {
+    color: #FFFFFF;
+}
+
+/* ==========================================================================
+   Bottom-Right Corner: Sky (Sunrise/Sunset, Moon, Air Quality)
+   ========================================================================== */
+
+#sky {
+    position: absolute;
+    bottom: 80px;
+    right: 96px;
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-direction: column;
+    flex-direction: column;
+    -webkit-align-items: flex-end;
+    align-items: flex-end;
+    text-align: right;
+}
+
+.sky-row {
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-direction: row;
+    flex-direction: row;
+    -webkit-align-items: center;
+    align-items: center;
+    -webkit-justify-content: flex-end;
+    justify-content: flex-end;
+}
+
+.sky-row-gap {
+    margin-top: 16px;
+}
+
+.sky-icon {
+    width: 26px;
+    height: 26px;
+    display: inline-block;
+    -webkit-flex-shrink: 0;
+    flex-shrink: 0;
+}
+
+.sky-icon svg {
+    width: 26px;
+    height: 26px;
+    display: block;
+}
+
+.sky-icon-gap {
+    margin-left: 24px;
+}
+
+.sky-text {
+    margin-left: 10px;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 400;
+    font-size: 24px;
+    line-height: 1.2;
+    letter-spacing: 0.06em;
+    color: rgba(255, 255, 255, 0.62);
+    white-space: nowrap;
+}
+
+.sky-text-upper {
+    margin-left: 12px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.moon-slot {
+    width: 24px;
+    height: 24px;
+    display: inline-block;
+    -webkit-flex-shrink: 0;
+    flex-shrink: 0;
+}
+
+.moon-slot svg {
+    width: 24px;
+    height: 24px;
+    display: block;
+}
+
+#air {
+    display: block;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 400;
+    font-size: 24px;
+    line-height: 1.2;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.62);
+    white-space: nowrap;
+}
+
+#air .air-val {
+    color: #FFFFFF;
+}
+
+/* ==========================================================================
+   Toast Notification
+   ========================================================================== */
+
+.toast {
+    position: absolute;
+    top: 56px;
+    left: 50%;
+    -webkit-transform: translateX(-50%);
+    transform: translateX(-50%);
+    padding: 16px 32px;
+    border-radius: 999px;
+    background-color: rgba(18, 22, 34, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    font-family: 'Outfit', sans-serif;
+    font-weight: 400;
+    font-size: 24px;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.92);
+    white-space: nowrap;
+    z-index: 50;
+}
+
+/* ==========================================================================
+   Settings Overlay (TV Remote D-Pad Friendly)
+   ========================================================================== */
+
+.settings-overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 1920px;
+    height: 1080px;
+    background-color: rgba(5, 7, 13, 0.92);
+    display: -webkit-flex;
+    display: flex;
+    -webkit-align-items: center;
+    align-items: center;
+    -webkit-justify-content: center;
+    justify-content: center;
+    z-index: 100;
+}
+
+.settings-panel {
+    width: 1320px;
+    max-height: 940px;
+    padding: 56px 72px;
+    border-radius: 24px;
+    background-color: #090C14;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    overflow-y: auto;
+}
+
+.settings-header {
+    margin-bottom: 36px;
+}
+
+.settings-title {
+    font-family: 'Outfit', sans-serif;
+    font-weight: 300;
+    font-size: 56px;
+    line-height: 1.1;
+    color: rgba(255, 255, 255, 0.92);
+}
+
+.settings-subtitle {
+    margin-top: 10px;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 400;
+    font-size: 26px;
+    color: rgba(255, 255, 255, 0.58);
+}
+
+.settings-section {
+    margin-top: 32px;
+}
+
+.settings-label {
+    margin-bottom: 14px;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 500;
+    font-size: 18px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: rgba(255, 255, 255, 0.45);
+}
+
+.settings-row {
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-direction: row;
+    flex-direction: row;
+    -webkit-align-items: center;
+    align-items: center;
+    -webkit-flex-wrap: wrap;
+    flex-wrap: wrap;
+}
+
+.tv-input {
+    width: 620px;
+    height: 68px;
+    padding: 0 24px;
+    border-radius: 12px;
+    border: 2px solid rgba(255, 255, 255, 0.18);
+    background-color: rgba(255, 255, 255, 0.06);
+    color: #FFFFFF;
+    font-family: 'Outfit', sans-serif;
+    font-weight: 400;
+    font-size: 28px;
+    outline: none;
+}
+
+.tv-input:focus,
+.tv-input.is-focused {
+    border-color: #5AA9FF;
+    background-color: rgba(90, 169, 255, 0.12);
+}
+
+.tv-btn {
+    height: 68px;
+    padding: 0 30px;
+    border-radius: 12px;
+    border: 2px solid rgba(255, 255, 255, 0.18);
+    background-color: rgba(255, 255, 255, 0.07);
+    color: rgba(255, 255, 255, 0.90);
+    font-family: 'Outfit', sans-serif;
+    font-weight: 400;
+    font-size: 26px;
+    cursor: pointer;
+    outline: none;
+    white-space: nowrap;
+}
+
+.tv-btn-gap {
+    margin-left: 18px;
+}
+
+.tv-btn-toggle {
+    min-width: 240px;
+}
+
+.tv-btn-primary {
+    border-color: rgba(90, 169, 255, 0.55);
+    background-color: rgba(90, 169, 255, 0.20);
+}
+
+.tv-btn:focus,
+.tv-btn.is-focused {
+    border-color: #5AA9FF;
+    background-color: rgba(90, 169, 255, 0.28);
+    color: #FFFFFF;
+}
+
+.settings-status {
+    margin-top: 14px;
+    min-height: 28px;
+    font-size: 22px;
+    color: rgba(255, 255, 255, 0.62);
+}
+
+.search-results {
+    margin-top: 12px;
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-direction: column;
+    flex-direction: column;
+}
+
+.result-btn {
+    width: 100%;
+    height: 60px;
+    margin-top: 8px;
+    padding: 0 24px;
+    text-align: left;
+    border-radius: 10px;
+    border: 2px solid rgba(255, 255, 255, 0.12);
+    background-color: rgba(255, 255, 255, 0.05);
+    color: rgba(255, 255, 255, 0.88);
+    font-family: 'Outfit', sans-serif;
+    font-weight: 400;
+    font-size: 24px;
+    cursor: pointer;
+    outline: none;
+}
+
+.result-btn:focus,
+.result-btn.is-focused {
+    border-color: #5AA9FF;
+    background-color: rgba(90, 169, 255, 0.25);
+    color: #FFFFFF;
+}
+
+.settings-info {
+    font-size: 24px;
+    line-height: 1.4;
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.settings-info-muted {
+    margin-top: 6px;
+    font-size: 20px;
+    color: rgba(255, 255, 255, 0.48);
+}
+
+.settings-footer {
+    margin-top: 40px;
+    display: -webkit-flex;
+    display: flex;
+    -webkit-flex-direction: row;
+    flex-direction: row;
+    -webkit-align-items: center;
+    align-items: center;
+}
+
+.settings-hint {
+    margin-top: 24px;
+    font-size: 20px;
+    letter-spacing: 0.04em;
+    color: rgba(255, 255, 255, 0.38);
+}

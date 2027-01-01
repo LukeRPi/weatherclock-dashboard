@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=1920, initial-scale=1.0, user-scalable=no">
+    <title>Weather Clock Dashboard</title>
+    <link rel="icon" type="image/png" href="icon.png">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="viewport">
+        <div id="stage">
+            <!-- Dual-layer radial ambient glow (GPU opacity cross-fade) -->
+            <div id="ambient-a" class="ambient-layer"></div>
+            <div id="ambient-b" class="ambient-layer"></div>
+
+            <!-- Centered Clock, Date & Weather -->
+            <div id="content">
+                <div id="clock">--:--</div>
+                <div id="date"></div>
+
+                <div id="weather" class="is-hidden">
+                    <div class="now-row">
+                        <div id="now-icon" class="now-icon" aria-hidden="true"></div>
+                        <div id="now-temp"></div>
+                        <div class="now-meta">
+                            <div id="now-text"></div>
+                            <div id="now-detail"></div>
+                        </div>
+                    </div>
+
+                    <div id="days" class="days-row"></div>
+                    <div id="place"></div>
+                </div>
+            </div>
+
+            <!-- Bottom-Left: Home Assistant Indoor Rooms -->
+            <div id="indoor" class="is-hidden">
+                <div class="corner-header">
+                    <span id="indoor-icon" class="corner-icon" aria-hidden="true"></span>
+                    <span id="indoor-title" class="corner-title">IN CASA</span>
+                </div>
+                <div id="indoor-rooms"></div>
+                <div id="indoor-legend" class="is-hidden">
+                    <span class="legend-item"><span class="dot dot-heat">&#9679;</span> <span id="legend-heat">RISCALDAMENTO</span></span>
+                    <span class="legend-item legend-gap"><span class="dot dot-cool">&#9679;</span> <span id="legend-cool">RAFFREDDAMENTO</span></span>
+                    <span class="legend-item legend-gap"><span class="dot dot-idle">&#9679;</span> <span id="legend-idle">IN TEMPERATURA</span></span>
+                </div>
+            </div>
+
+            <!-- Bottom-Right: Sunrise/Sunset, Moon Phase & Air Quality -->
+            <div id="sky">
+                <div id="sun-row" class="sky-row is-hidden">
+                    <span id="sunrise-icon" class="sky-icon" aria-hidden="true"></span>
+                    <span id="sunrise" class="sky-text"></span>
+                    <span id="sunset-icon" class="sky-icon sky-icon-gap" aria-hidden="true"></span>
+                    <span id="sunset" class="sky-text"></span>
+                </div>
+                <div id="moon-row" class="sky-row sky-row-gap">
+                    <span id="moon-slot" class="moon-slot" aria-hidden="true"></span>
+                    <span id="moon-name" class="sky-text sky-text-upper"></span>
+                </div>
+                <div id="air" class="sky-row-gap is-hidden"></div>
+            </div>
+
+            <!-- Subtle Top Toast (exit prompt, manual refresh) -->
+            <div id="toast" class="toast is-hidden"></div>
+
+            <!-- Remote-Controlled Settings Overlay -->
+            <div id="settings-overlay" class="settings-overlay is-hidden" role="dialog" aria-modal="true">
+                <div class="settings-panel">
+                    <div class="settings-header">
+                        <h1 id="set-title" class="settings-title">Impostazioni</h1>
+                        <div id="set-location-summary" class="settings-subtitle"></div>
+                    </div>
+
+                    <div class="settings-section">
+                        <div id="set-city-label" class="settings-label">POSIZIONE METEO</div>
+                        <div class="settings-row">
+                            <input id="set-city-input" class="tv-input" type="text" autocomplete="off" placeholder="Scrivi una città, poi Cerca">
+                            <button id="btn-search-city" class="tv-btn tv-btn-gap" type="button">Cerca</button>
+                            <button id="btn-auto-loc" class="tv-btn tv-btn-gap" type="button">Automatica</button>
+                        </div>
+                        <div id="set-search-status" class="settings-status"></div>
+                        <div id="set-search-results" class="search-results"></div>
+                    </div>
+
+                    <div class="settings-section">
+                        <div id="set-prefs-label" class="settings-label">PREFERENZE</div>
+                        <div class="settings-row">
+                            <button id="btn-units" class="tv-btn tv-btn-toggle" type="button"></button>
+                            <button id="btn-clock" class="tv-btn tv-btn-toggle tv-btn-gap" type="button"></button>
+                            <button id="btn-aqi" class="tv-btn tv-btn-toggle tv-btn-gap" type="button"></button>
+                            <button id="btn-lang" class="tv-btn tv-btn-toggle tv-btn-gap" type="button"></button>
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <div id="set-ha-label" class="settings-label">HOME ASSISTANT</div>
+                        <div id="set-ha-status" class="settings-info"></div>
+                        <div id="set-weather-diag" class="settings-info settings-info-muted"></div>
+                    </div>
+
+                    <div class="settings-footer">
+                        <button id="btn-refresh" class="tv-btn" type="button">Aggiorna ora</button>
+                        <button id="btn-reset" class="tv-btn tv-btn-gap" type="button">Ripristina predefiniti</button>
+                        <button id="btn-close-settings" class="tv-btn tv-btn-primary tv-btn-gap" type="button">Chiudi</button>
+                    </div>
+                    <div id="set-hint" class="settings-hint"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Samsung TV WebAPIs (present on Tizen TVs, harmlessly ignored in desktop browsers) -->
+    <script type="text/javascript" src="$WEBAPIS/webapis/webapis.js"></script>
+    <!-- Optional local config generated by scripts/configure.sh|.ps1 (gitignored) -->
+    <script type="text/javascript" src="config.local.js"></script>
+
+    <script type="text/javascript" src="js/config.js"></script>
+    <script type="text/javascript" src="js/i18n.js"></script>
+    <script type="text/javascript" src="js/icons.js"></script>
+    <script type="text/javascript" src="js/moon.js"></script>
+    <script type="text/javascript" src="js/net.js"></script>
+    <script type="text/javascript" src="js/weather.js"></script>
+    <script type="text/javascript" src="js/home.js"></script>
+    <script type="text/javascript" src="js/tizen-platform.js"></script>
+    <script type="text/javascript" src="js/settings.js"></script>
+    <script type="text/javascript" src="js/app.js"></script>
+</body>
+</html>
