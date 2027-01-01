@@ -379,6 +379,106 @@ else:
                 })
                 print(f"Stanza aggiunta: {final_name} ({chosen['entity_id']})")
 
+def default_webcams():
+    return [
+        {
+            "name": "Monte Pora · Pian del Termen",
+            "url": "https://live-image.panomax.com/cams/3651/recent_reduced.jpg",
+            "mode": "panorama",
+            "cropX": 0.1014,
+            "cropY": 0.185,
+            "zoom": 1.0,
+            "haCameraEntity": "",
+        },
+        {
+            "name": "Presolana Donico",
+            "url": "https://www.presolana.family/webcam/presolanadonico.jpg",
+            "mode": "standard",
+            "cropX": 0.5,
+            "cropY": 0.5,
+            "zoom": 1.0,
+            "haCameraEntity": "",
+        },
+    ]
+
+webcams = []
+if existing and existing.get("webcams") is not None:
+    for wc in (existing.get("webcams") or []):
+        if isinstance(wc, dict) and (wc.get("url") or wc.get("haCameraEntity")):
+            webcams.append({
+                "name": str(wc.get("name") or "Webcam"),
+                "url": str(wc.get("url") or ""),
+                "mode": "panorama" if wc.get("mode") == "panorama" else "standard",
+                "cropX": float(wc.get("cropX", 0.5)),
+                "cropY": float(wc.get("cropY", 0.5)),
+                "zoom": float(wc.get("zoom", 1.0)),
+                "haCameraEntity": str(wc.get("haCameraEntity") or ""),
+            })
+else:
+    webcams = default_webcams()
+
+print("\n--- Webcam sfogliabili (frecce Destra/Sinistra) ---")
+if not webcams:
+    print("  (Nessuna webcam configurata)")
+else:
+    for idx, wc in enumerate(webcams, 1):
+        px = f"  [HA: {wc['haCameraEntity']}]" if wc.get("haCameraEntity") else ""
+        print(f"  {idx}) {wc['name']} ({wc['mode']}){px}")
+
+if input("Vuoi modificare le webcam? [s/N]: ").strip().lower().startswith(("s", "y")):
+    while True:
+        print(f"\n--- Gestione Webcam ({len(webcams)}) ---")
+        for idx, wc in enumerate(webcams, 1):
+            src_txt = f"HA: {wc['haCameraEntity']}" if wc.get("haCameraEntity") else wc["url"]
+            print(f"  {idx}) {wc['name']:<28} [{wc['mode']}]  {src_txt}")
+        print("\n  [A] Aggiungi webcam")
+        if webcams:
+            print("  [C] Abbina/rimuovi proxy camera.* Home Assistant")
+            print("  [R] Rimuovi una webcam")
+        print("  [D] Ripristina predefinite (Monte Pora + Presolana Donico)")
+        print("  [F] Fine e salva")
+        c_act = (input("Scelta [default: F]: ").strip().upper() or "F")
+        if c_act == "F":
+            break
+        if c_act == "D":
+            webcams = default_webcams()
+            print("Ripristinate webcam predefinite.")
+        elif c_act == "R" and webcams:
+            rem = input(f"Numero webcam da rimuovere (1-{len(webcams)}): ").strip()
+            if rem.isdigit() and 1 <= int(rem) <= len(webcams):
+                webcams.pop(int(rem) - 1)
+        elif c_act == "C" and webcams:
+            pk = input(f"Numero webcam a cui abbinare proxy camera.* HA (1-{len(webcams)}): ").strip()
+            if pk.isdigit() and 1 <= int(pk) <= len(webcams):
+                tcam = webcams[int(pk) - 1]
+                tcam["haCameraEntity"] = input("Entity camera.* HA (es. camera.monte_pora, Invio per rimuovere): ").strip()
+        elif c_act == "A":
+            n_name = input("Nome webcam (Invio per annullare): ").strip()
+            if not n_name:
+                continue
+            n_url = input("URL immagine JPG (lascia vuoto se usi solo camera.* HA): ").strip()
+            n_mode = "panorama" if input("Tipo [standard/panorama] (default: standard): ").strip().lower() == "panorama" else "standard"
+            n_cx = 0.5
+            if n_mode == "panorama":
+                raw_cx = input("Posizione orizzontale cropX 0.0-1.0 (default: 0.10): ").strip().replace(",", ".")
+                try:
+                    n_cx = float(raw_cx) if raw_cx else 0.1
+                except ValueError:
+                    n_cx = 0.1
+            n_ha = input("Entity camera.* HA opzionale (Invio per nessuna): ").strip()
+            if not n_url and not n_ha:
+                print("Specifica almeno un URL o una camera HA.")
+                continue
+            webcams.append({
+                "name": n_name,
+                "url": n_url,
+                "mode": n_mode,
+                "cropX": n_cx,
+                "cropY": 0.5,
+                "zoom": 1.0,
+                "haCameraEntity": n_ha,
+            })
+
 cfg = {
     "language": lang,
     "units": units,
@@ -397,6 +497,7 @@ cfg = {
         "token": ha_token,
         "rooms": rooms,
     },
+    "webcams": webcams,
 }
 
 header = (

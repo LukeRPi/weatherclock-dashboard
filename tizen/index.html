@@ -63,6 +63,33 @@
                 <div id="air" class="sky-row-gap is-hidden"></div>
             </div>
 
+            <!-- Full-Screen Webcam Carousel View (hidden when on Dashboard) -->
+            <div id="webcam-view" class="webcam-view is-hidden">
+                <canvas id="webcam-canvas" width="1920" height="1080"></canvas>
+
+                <div id="webcam-message" class="webcam-message is-hidden">
+                    <div id="webcam-message-title" class="webcam-message-title"></div>
+                    <div id="webcam-message-sub" class="webcam-message-sub is-hidden"></div>
+                </div>
+
+                <div id="webcam-hud" class="webcam-hud">
+                    <div class="webcam-hud-top">
+                        <div class="webcam-hud-clock-box">
+                            <span id="webcam-clock" class="webcam-clock"></span>
+                            <span id="webcam-temp" class="webcam-temp is-hidden"></span>
+                        </div>
+                    </div>
+                    <div class="webcam-hud-bottom">
+                        <div class="webcam-meta">
+                            <div id="webcam-name" class="webcam-name"></div>
+                            <div id="webcam-updated" class="webcam-updated"></div>
+                        </div>
+                        <div id="webcam-dots" class="webcam-dots"></div>
+                        <div id="webcam-hint" class="webcam-hint"></div>
+                    </div>
+                </div>
+            </div>
+
             <!-- Subtle Top Toast (exit prompt, manual refresh) -->
             <div id="toast" class="toast is-hidden"></div>
 
@@ -124,6 +151,7 @@
     <script type="text/javascript" src="js/net.js"></script>
     <script type="text/javascript" src="js/weather.js"></script>
     <script type="text/javascript" src="js/home.js"></script>
+    <script type="text/javascript" src="js/webcams.js"></script>
     <script type="text/javascript" src="js/tizen-platform.js"></script>
     <script type="text/javascript" src="js/settings.js"></script>
     <script type="text/javascript" src="js/app.js"></script>

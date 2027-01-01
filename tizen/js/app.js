@@ -24,6 +24,7 @@
     var cfg = null;
     var weatherData = null;
     var homeData = null;
+    var pageIdx = 0; // 0 = Dashboard, 1..N = webcams[pageIdx - 1]
     var glowIdx = 0;
     var glowFront = 'a';
     var lastClockText = '';
@@ -50,6 +51,14 @@
         } else if (!hidden && has) {
             node.className = cls.replace(/\s*\bis-hidden\b/g, '');
         }
+    }
+
+    function getOutdoorTempText() {
+        var Weather = root.WeatherClock.Weather;
+        if (!weatherData || Weather.isExpired(weatherData)) {
+            return '';
+        }
+        return weatherData.temp + '\u00B0';
     }
 
     function fitStage() {
@@ -109,12 +118,16 @@
 
     function renderClock() {
         var I18n = root.WeatherClock.I18n;
+        var Webcams = root.WeatherClock.Webcams;
         var now = new Date();
         var cText = I18n.formatClock(now, cfg.clock24h);
         var dText = I18n.formatDate(now, cfg.language);
         if (cText !== lastClockText) {
             lastClockText = cText;
             el.clock.textContent = cText;
+            if (Webcams && Webcams.isActive()) {
+                Webcams.updateHudClock(cText, getOutdoorTempText());
+            }
         }
         if (dText !== lastDateText) {
             lastDateText = dText;
@@ -340,9 +353,29 @@
         }
     }
 
+    function goToPage(nextPage) {
+        var Webcams = root.WeatherClock.Webcams;
+        var camCount = (cfg && cfg.webcams) ? cfg.webcams.length : 0;
+        if (camCount === 0) {
+            pageIdx = 0;
+            if (Webcams) {
+                Webcams.hide();
+            }
+            return;
+        }
+        var total = 1 + camCount;
+        pageIdx = ((nextPage % total) + total) % total;
+        if (pageIdx === 0) {
+            Webcams.hide();
+        } else {
+            Webcams.show(pageIdx - 1, lastClockText, getOutdoorTempText());
+        }
+    }
+
     function onKeyDown(e) {
         var Settings = root.WeatherClock.Settings;
         var Platform = root.WeatherClock.Platform;
+        var Webcams = root.WeatherClock.Webcams;
         var KEYS = Platform.KEYS;
         var code = e.keyCode || e.which;
 
@@ -351,8 +384,35 @@
             return;
         }
 
-        if (code === KEYS.ENTER || code === KEYS.MENU || code === KEYS.MENU_ALT ||
-            code === KEYS.INFO || code === KEYS.KEY_M) {
+        // Carousel browsing with Left / Right remote arrows
+        if (code === KEYS.RIGHT) {
+            if (cfg && cfg.webcams && cfg.webcams.length > 0) {
+                e.preventDefault();
+                goToPage(pageIdx + 1);
+            }
+            return;
+        }
+
+        if (code === KEYS.LEFT) {
+            if (cfg && cfg.webcams && cfg.webcams.length > 0) {
+                e.preventDefault();
+                goToPage(pageIdx - 1);
+            }
+            return;
+        }
+
+        // Info key reveals HUD on webcam screens; opens Settings on Dashboard
+        if (code === KEYS.INFO || code === KEYS.KEY_I) {
+            e.preventDefault();
+            if (Webcams && Webcams.isActive()) {
+                Webcams.revealHud();
+            } else {
+                Settings.open(cfg);
+            }
+            return;
+        }
+
+        if (code === KEYS.ENTER || code === KEYS.MENU || code === KEYS.MENU_ALT || code === KEYS.KEY_M) {
             e.preventDefault();
             Settings.open(cfg);
             return;
@@ -360,14 +420,25 @@
 
         if (code === KEYS.RED || code === KEYS.KEY_R) {
             e.preventDefault();
-            showToast(root.WeatherClock.I18n.get(cfg.language).toastRefreshing);
-            refreshWeatherNow();
-            refreshHomeNow();
+            if (Webcams && Webcams.isActive()) {
+                Webcams.refreshNow();
+            } else {
+                showToast(root.WeatherClock.I18n.get(cfg.language).toastRefreshing);
+                refreshWeatherNow();
+                refreshHomeNow();
+            }
             return;
         }
 
-        if (code === KEYS.RETURN || code === KEYS.EXIT) {
+        if (code === KEYS.RETURN || code === KEYS.ESCAPE || code === KEYS.EXIT) {
             e.preventDefault();
+            if (Webcams && Webcams.isActive() && code !== KEYS.EXIT) {
+                goToPage(0);
+                return;
+            }
+            if (code === KEYS.ESCAPE) {
+                return;
+            }
             var now = new Date().getTime();
             if (code === KEYS.EXIT || (now - lastBackAt) < EXIT_CONFIRM_MS) {
                 Platform.exitApp();
@@ -383,6 +454,7 @@
         var Icons = root.WeatherClock.Icons;
         var Platform = root.WeatherClock.Platform;
         var Settings = root.WeatherClock.Settings;
+        var Webcams = root.WeatherClock.Webcams;
 
         el.stage = byId('stage');
         el.ambientA = byId('ambient-a');
@@ -422,6 +494,9 @@
 
         cfg = Config.load();
         Platform.init();
+        if (Webcams) {
+            Webcams.init(cfg);
+        }
 
         fitStage();
         root.addEventListener('resize', fitStage, false);
@@ -442,6 +517,12 @@
                 renderMoon();
                 renderWeather();
                 renderHome();
+                if (Webcams) {
+                    Webcams.updateConfig(cfg);
+                    if (Webcams.isActive()) {
+                        Webcams.updateHudClock(lastClockText, getOutdoorTempText());
+                    }
+                }
                 if (refetchWeather) {
                     refreshWeatherNow();
                 }
@@ -450,6 +531,9 @@
                 showToast(root.WeatherClock.I18n.get(cfg.language).toastRefreshing);
                 refreshWeatherNow();
                 refreshHomeNow();
+                if (Webcams && Webcams.isActive()) {
+                    Webcams.refreshNow();
+                }
             },
             onToast: showToast
         });

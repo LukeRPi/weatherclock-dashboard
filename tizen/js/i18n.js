@@ -82,7 +82,12 @@
             citySavedPrefix: 'Impostata: ',
             toastRefreshing: 'Aggiornamento meteo e sensori…',
             toastExitAgain: 'Premi di nuovo Indietro per uscire',
-            toastReset: 'Impostazioni ripristinate'
+            toastReset: 'Impostazioni ripristinate',
+            webcamLoading: 'Caricamento webcam…',
+            webcamError: 'Impossibile caricare la webcam',
+            webcamTlsHint: 'Se il sito usa HTTPS non supportato da Tizen 3.0, abbinala a una Generic Camera (camera.*) su Home Assistant.',
+            webcamUpdatedPrefix: 'Aggiornata alle ',
+            webcamHint: '◀ ▶ Cambia  ·  Info dettagli  ·  Rosso aggiorna  ·  Indietro Dashboard'
         },
         en: {
             weekdaysFull: ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'],
@@ -160,7 +165,12 @@
             citySavedPrefix: 'Selected: ',
             toastRefreshing: 'Refreshing weather and sensors…',
             toastExitAgain: 'Press Back again to exit',
-            toastReset: 'Settings restored to defaults'
+            toastReset: 'Settings restored to defaults',
+            webcamLoading: 'Loading webcam…',
+            webcamError: 'Could not load webcam image',
+            webcamTlsHint: 'If this site uses HTTPS unsupported on Tizen 3.0, link a Home Assistant Generic Camera (camera.*) as proxy.',
+            webcamUpdatedPrefix: 'Updated ',
+            webcamHint: '◀ ▶ Switch  ·  Info overlay  ·  Red refresh  ·  Back Dashboard'
         }
     };
 

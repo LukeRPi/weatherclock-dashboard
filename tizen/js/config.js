@@ -26,7 +26,27 @@
             url: '',
             token: '',
             rooms: []
-        }
+        },
+        webcams: [
+            {
+                name: 'Monte Pora \u00B7 Pian del Termen',
+                url: 'https://live-image.panomax.com/cams/3651/recent_reduced.jpg',
+                mode: 'panorama',
+                cropX: 0.1014,
+                cropY: 0.185,
+                zoom: 1.0,
+                haCameraEntity: ''
+            },
+            {
+                name: 'Presolana Donico',
+                url: 'https://www.presolana.family/webcam/presolanadonico.jpg',
+                mode: 'standard',
+                cropX: 0.5,
+                cropY: 0.5,
+                zoom: 1.0,
+                haCameraEntity: ''
+            }
+        ]
     };
 
     function isFiniteNum(v) {
@@ -156,6 +176,45 @@
         return out;
     }
 
+    function clampNum(v, min, max, fallback) {
+        if (!isFiniteNum(v)) {
+            return fallback;
+        }
+        if (v < min) { return min; }
+        if (v > max) { return max; }
+        return v;
+    }
+
+    function normalizeWebcams(rawCams) {
+        var out = [];
+        if (!rawCams || typeof rawCams.length !== 'number') {
+            return out;
+        }
+        var i;
+        for (i = 0; i < rawCams.length; i++) {
+            var c = rawCams[i];
+            if (!c || typeof c !== 'object') {
+                continue;
+            }
+            var url = trimStr(c.url || '');
+            var haCam = trimStr(c.haCameraEntity || '');
+            if (!url && !haCam) {
+                continue;
+            }
+            var mode = c.mode === 'panorama' ? 'panorama' : 'standard';
+            out.push({
+                name: trimStr(c.name) || ('Webcam ' + (out.length + 1)),
+                url: url,
+                mode: mode,
+                cropX: clampNum(c.cropX, 0, 1, mode === 'panorama' ? 0.1 : 0.5),
+                cropY: clampNum(c.cropY, 0, 1, 0.5),
+                zoom: clampNum(c.zoom, 1, 4, 1.0),
+                haCameraEntity: haCam
+            });
+        }
+        return out;
+    }
+
     function cloneBase() {
         return {
             language: DEFAULTS.language,
@@ -174,7 +233,8 @@
                 url: '',
                 token: '',
                 rooms: []
-            }
+            },
+            webcams: normalizeWebcams(DEFAULTS.webcams)
         };
     }
 
@@ -228,6 +288,9 @@
             if (src.homeAssistant.rooms && typeof src.homeAssistant.rooms.length === 'number') {
                 target.homeAssistant.rooms = normalizeRooms(src.homeAssistant.rooms);
             }
+        }
+        if (src.webcams && typeof src.webcams.length === 'number') {
+            target.webcams = normalizeWebcams(src.webcams);
         }
         return target;
     }

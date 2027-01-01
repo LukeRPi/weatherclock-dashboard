@@ -34,5 +34,29 @@ window.WEATHERCLOCK_LOCAL_CONFIG = {
             // Example temperature sensor + separate humidity sensor:
             // { name: 'Camera', entity: 'sensor.camera_temperatura', humidityEntity: 'sensor.camera_umidita' }
         ]
-    }
+    },
+    // Full-screen webcams browsable with Left/Right remote arrows.
+    // If omitted, Monte Pora (Pian del Termen) and Presolana Donico are active by default.
+    // Set haCameraEntity (e.g. 'camera.monte_pora') to load via Home Assistant LAN proxy
+    // if a site's TLS certificate is rejected by 2017 Tizen 3.0.
+    webcams: [
+        {
+            name: 'Monte Pora · Pian del Termen',
+            url: 'https://live-image.panomax.com/cams/3651/recent_reduced.jpg',
+            mode: 'panorama',
+            cropX: 0.1014,
+            cropY: 0.185,
+            zoom: 1.0,
+            haCameraEntity: ''
+        },
+        {
+            name: 'Presolana Donico',
+            url: 'https://www.presolana.family/webcam/presolanadonico.jpg',
+            mode: 'standard',
+            cropX: 0.5,
+            cropY: 0.5,
+            zoom: 1.0,
+            haCameraEntity: ''
+        }
+    ]
 };

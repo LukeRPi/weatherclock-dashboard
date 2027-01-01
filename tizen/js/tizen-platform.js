@@ -18,6 +18,7 @@
         RED: 403,
         RETURN: 10009,
         EXIT: 10182,
+        KEY_I: 73,
         KEY_M: 77,
         KEY_R: 82
     };

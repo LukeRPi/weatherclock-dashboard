@@ -116,10 +116,11 @@ Puoi usare `tizen/Dockerfile` come base riproducibile su Linux/Windows/macOS per
 
 | Tasto | Azione |
 |---|---|
-| **OK / Enter**, **Menu** o **Info** | Apre il menu **Impostazioni** (ricerca città, °C/°F, 24h/12h, EAQI/US AQI, lingua, diagnostica) |
-| **Frecce direzionali** | Naviga nel menu Impostazioni |
-| **Tasto Rosso** | Aggiornamento manuale immediato di Meteo e sensori Home Assistant |
-| **Indietro (Return)** | Chiude le Impostazioni; dalla Dashboard, premi due volte entro 3 secondi per uscire dall'app |
+| **Frecce Destra / Sinistra** | Sfoglia a schermo intero tra **Dashboard ↔ Monte Pora (Pian del Termen) ↔ Presolana Donico** (e altre webcam configurate) |
+| **OK / Enter** o **Menu** | Apre il menu **Impostazioni** (ricerca città, °C/°F, 24h/12h, EAQI/US AQI, lingua, diagnostica) |
+| **Info** | Su una webcam mostra per ~4 secondi l'overlay (nome, ora scatto, orologio e pallini pagina); sulla Dashboard apre le Impostazioni |
+| **Tasto Rosso** | Aggiornamento manuale immediato (meteo + sensori sulla Dashboard, oppure nuovo scatto sulla webcam aperta) |
+| **Indietro (Return)** | Su una webcam torna subito alla Dashboard; sulle Impostazioni le chiude; dalla Dashboard premi due volte entro 3s per uscire |
 
 ---
 

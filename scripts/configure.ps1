@@ -199,6 +199,55 @@ if ($Existing -and $Existing.homeAssistant -and $Existing.homeAssistant.rooms) {
     }
 }
 
+function Get-DefaultWebcams {
+    return @(
+        [ordered]@{
+            name = "Monte Pora - Pian del Termen"
+            url = "https://live-image.panomax.com/cams/3651/recent_reduced.jpg"
+            mode = "panorama"
+            cropX = 0.1014
+            cropY = 0.185
+            zoom = 1.0
+            haCameraEntity = ""
+        },
+        [ordered]@{
+            name = "Presolana Donico"
+            url = "https://www.presolana.family/webcam/presolanadonico.jpg"
+            mode = "standard"
+            cropX = 0.5
+            cropY = 0.5
+            zoom = 1.0
+            haCameraEntity = ""
+        }
+    )
+}
+
+$Webcams = @()
+if ($Existing -and $null -ne $Existing.webcams) {
+    foreach ($wc in @($Existing.webcams)) {
+        if ($wc -and ($wc.url -or $wc.haCameraEntity)) {
+            $WcName = if ($wc.name) { [string]$wc.name } else { "Webcam" }
+            $WcUrl = if ($wc.url) { [string]$wc.url } else { "" }
+            $WcMode = if ($wc.mode -eq "panorama") { "panorama" } else { "standard" }
+            $WcCropX = if ($null -ne $wc.cropX) { [double]$wc.cropX } else { 0.5 }
+            $WcCropY = if ($null -ne $wc.cropY) { [double]$wc.cropY } else { 0.5 }
+            $WcZoom = if ($null -ne $wc.zoom) { [double]$wc.zoom } else { 1.0 }
+            $WcHa = if ($wc.haCameraEntity) { [string]$wc.haCameraEntity } else { "" }
+            $Webcams += [ordered]@{
+                name = $WcName
+                url = $WcUrl
+                mode = $WcMode
+                cropX = $WcCropX
+                cropY = $WcCropY
+                zoom = $WcZoom
+                haCameraEntity = $WcHa
+            }
+        }
+    }
+} else {
+    $Webcams = Get-DefaultWebcams
+}
+
 # Quick mode when existing config is present
 $EditGeneral = $true
 if ($Existing) {
@@ -294,6 +343,9 @@ if ($HasExistingHa) {
     $UseHa = ($UseHaIn -match "^[SsYy]")
 }
 
+$ConnectedHa = $false
+$CamSources = @()
+
 if (-not $UseHa) {
     if ($HasExistingHa) {
         $ClearHa = (Read-Host "Vuoi rimuovere la configurazione Home Assistant salvata? [s/N]").Trim()
@@ -332,6 +384,7 @@ if (-not $UseHa) {
 
     $TempSources = @()
     $HumSources = @()
+    $CamSources = @()
     $ConnectedHa = $false
 
     if (-not [string]::IsNullOrWhiteSpace($HaUrl) -and -not [string]::IsNullOrWhiteSpace($HaToken)) {
@@ -358,6 +411,14 @@ if (-not $UseHa) {
                         kind = "Termostato"
                         has_humidity = ($attrs -and $null -ne $attrs.current_humidity)
                         preview = "$ct$ch"
+                    }
+                } elseif ($eid.StartsWith("camera.")) {
+                    $CamSources += [PSCustomObject]@{
+                        entity_id = $eid
+                        friendly_name = $fn
+                        kind = "Camera HA"
+                        has_humidity = $false
+                        preview = [string]$s.state
                     }
                 } elseif ($eid.StartsWith("sensor.")) {
                     $isTemp = ($dc -eq "temperature") -or ($uom -eq "${DegChar}C") -or ($uom -eq "${DegChar}F") -or ($uom -eq "C") -or ($uom -eq "F")
@@ -388,7 +449,8 @@ if (-not $UseHa) {
 
             $TempSources = @($TempSources | Sort-Object kind, friendly_name)
             $HumSources = @($HumSources | Sort-Object friendly_name)
-            Write-Host ("Connessione riuscita! Trovati {0} sensori temperatura/termostati e {1} sensori umidita'." -f $TempSources.Count, $HumSources.Count) -ForegroundColor Green
+            $CamSources = @($CamSources | Sort-Object friendly_name)
+            Write-Host ("Connessione riuscita! Trovati {0} temperatura/termostati, {1} umidita', {2} camera." -f $TempSources.Count, $HumSources.Count, $CamSources.Count) -ForegroundColor Green
         } catch {
             Write-Host "Attenzione: impossibile contattare Home Assistant ($($_.Exception.Message))." -ForegroundColor Yellow
             Write-Host "Puoi comunque gestire le stanze inserendo gli entity_id manualmente." -ForegroundColor Yellow
@@ -414,7 +476,7 @@ if (-not $UseHa) {
                 Write-Host "  [R] Rimuovi una stanza"
                 Write-Host "  [S] Svuota lista stanze"
             }
-            Write-Host "  [F] Fine e salva configurazione"
+            Write-Host "  [F] Fine stanze"
 
             $DefaultAction = if ($Rooms.Count -eq 0) { "A" } else { "F" }
             $Action = (Read-Host "Scelta [default: $DefaultAction]").Trim().ToUpperInvariant()
@@ -488,6 +550,109 @@ if (-not $UseHa) {
     }
 }
 
+Write-Host ""
+Write-Host "--- Webcam sfogliabili (frecce Destra/Sinistra) ---" -ForegroundColor Yellow
+if ($Webcams.Count -eq 0) {
+    Write-Host "  (Nessuna webcam configurata)" -ForegroundColor Gray
+} else {
+    for ($i = 0; $i -lt $Webcams.Count; $i++) {
+        $wc = $Webcams[$i]
+        $proxyTxt = if (-not [string]::IsNullOrWhiteSpace($wc.haCameraEntity)) { "  [HA: $($wc.haCameraEntity)]" } else { "" }
+        Write-Host ("  {0}) {1} ({2}){3}" -f ($i + 1), $wc.name, $wc.mode, $proxyTxt) -ForegroundColor White
+    }
+}
+
+$EditCamsIn = (Read-Host "Vuoi modificare le webcam? [s/N]").Trim()
+if ($EditCamsIn -match "^[SsYy]") {
+    while ($true) {
+        Write-Host ""
+        Write-Host "--- Gestione Webcam ($($Webcams.Count)) ---" -ForegroundColor Yellow
+        for ($i = 0; $i -lt $Webcams.Count; $i++) {
+            $wc = $Webcams[$i]
+            $srcTxt = if (-not [string]::IsNullOrWhiteSpace($wc.haCameraEntity)) { "HA: $($wc.haCameraEntity)" } else { $wc.url }
+            Write-Host ("  {0}) {1,-28} [{2}]  {3}" -f ($i + 1), $wc.name, $wc.mode, $srcTxt) -ForegroundColor White
+        }
+        Write-Host ""
+        Write-Host "  [A] Aggiungi webcam"
+        if ($Webcams.Count -gt 0) {
+            Write-Host "  [C] Abbina/rimuovi proxy camera.* Home Assistant su una webcam"
+            Write-Host "  [R] Rimuovi una webcam"
+        }
+        Write-Host "  [D] Ripristina predefinite (Monte Pora + Presolana Donico)"
+        Write-Host "  [F] Fine e salva"
+
+        $CamAct = (Read-Host "Scelta [default: F]").Trim().ToUpperInvariant()
+        if ([string]::IsNullOrWhiteSpace($CamAct) -or $CamAct -eq "F") {
+            break
+        } elseif ($CamAct -eq "D") {
+            $Webcams = Get-DefaultWebcams
+            Write-Host "Ripristinate webcam predefinite." -ForegroundColor Green
+        } elseif ($CamAct -eq "R" -and $Webcams.Count -gt 0) {
+            $RemIn = (Read-Host "Numero webcam da rimuovere (1-$($Webcams.Count))").Trim()
+            $RemIdx = 0
+            if ([int]::TryParse($RemIn, [ref]$RemIdx) -and $RemIdx -ge 1 -and $RemIdx -le $Webcams.Count) {
+                $NewCams = @()
+                for ($i = 0; $i -lt $Webcams.Count; $i++) {
+                    if ($i -ne ($RemIdx - 1)) { $NewCams += $Webcams[$i] }
+                }
+                $Webcams = $NewCams
+            }
+        } elseif ($CamAct -eq "C" -and $Webcams.Count -gt 0) {
+            $PickIn = (Read-Host "Numero webcam a cui abbinare proxy camera.* HA (1-$($Webcams.Count))").Trim()
+            $PickIdx = 0
+            if ([int]::TryParse($PickIn, [ref]$PickIdx) -and $PickIdx -ge 1 -and $PickIdx -le $Webcams.Count) {
+                $TargetCam = $Webcams[$PickIdx - 1]
+                $ChosenHaCam = ""
+                if ($ConnectedHa -and $CamSources.Count -gt 0) {
+                    $SelCam = Select-SensorFromList -Title "Seleziona camera.* HA per '$($TargetCam.name)'" -Items $CamSources -Optional $true -MatchHint $TargetCam.name
+                    if ($null -ne $SelCam) { $ChosenHaCam = [string]$SelCam.entity_id }
+                } else {
+                    $ChosenHaCam = (Read-Host "Entity camera.* HA (es. camera.monte_pora, Invio per rimuovere proxy)").Trim()
+                }
+                $TargetCam.haCameraEntity = $ChosenHaCam
+                Write-Host "Aggiornato proxy HA per '$($TargetCam.name)'." -ForegroundColor Green
+            }
+        } elseif ($CamAct -eq "A") {
+            $NewName = (Read-Host "Nome webcam (es. Passo Presolana, Invio per annullare)").Trim()
+            if ([string]::IsNullOrWhiteSpace($NewName)) { continue }
+            $NewUrl = (Read-Host "URL immagine JPG (lascia vuoto se usi solo camera.* HA)").Trim()
+            $ModeIn = (Read-Host "Tipo [standard/panorama] (default: standard)").Trim().ToLowerInvariant()
+            $NewMode = if ($ModeIn -eq "panorama") { "panorama" } else { "standard" }
+            $NewCropX = 0.5
+            $NewCropY = 0.5
+            $NewZoom = 1.0
+            if ($NewMode -eq "panorama") {
+                $CxIn = (Read-Host "Posizione orizzontale cropX 0.0-1.0 (default: 0.10)").Trim().Replace(",", ".")
+                $TmpD = 0.0
+                if ([double]::TryParse($CxIn, [System.Globalization.NumberStyles]::Float, [System.Globalization.CultureInfo]::InvariantCulture, [ref]$TmpD)) {
+                    $NewCropX = $TmpD
+                } else {
+                    $NewCropX = 0.1
+                }
+            }
+            $NewHaCam = ""
+            if ($ConnectedHa -and $CamSources.Count -gt 0) {
+                $SelCam = Select-SensorFromList -Title "Abbina proxy camera.* HA opzionale per '$NewName'" -Items $CamSources -Optional $true -MatchHint $NewName
+                if ($null -ne $SelCam) { $NewHaCam = [string]$SelCam.entity_id }
+            }
+            if ([string]::IsNullOrWhiteSpace($NewUrl) -and [string]::IsNullOrWhiteSpace($NewHaCam)) {
+                Write-Host "Devi specificare almeno un URL o una camera HA." -ForegroundColor Yellow
+                continue
+            }
+            $Webcams += [ordered]@{
+                name = $NewName
+                url = $NewUrl
+                mode = $NewMode
+                cropX = $NewCropX
+                cropY = $NewCropY
+                zoom = $NewZoom
+                haCameraEntity = $NewHaCam
+            }
+            Write-Host "Webcam aggiunta: $NewName" -ForegroundColor Green
+        }
+    }
+}
+
 $ConfigObj = [ordered]@{
     language = $LangChoice
     units = $UnitsChoice
@@ -506,6 +671,7 @@ $ConfigObj = [ordered]@{
         token = $HaToken
         rooms = @($Rooms)
     }
+    webcams = @($Webcams)
 }
 
 $Json = $ConfigObj | ConvertTo-Json -Depth 5
