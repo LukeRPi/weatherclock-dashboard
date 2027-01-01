@@ -1,4 +1,4 @@
-# Package (and optionally sign & install) the Samsung Tizen 3.0 .wgt app — Windows PowerShell
+# Package (and optionally sign & install) the Samsung Tizen 3.0 .wgt app - Windows PowerShell
 #
 # Usage:
 #   .\scripts\build-wgt.ps1

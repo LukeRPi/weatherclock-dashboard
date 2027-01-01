@@ -1,4 +1,4 @@
-# Interactive local setup for Weather Clock Dashboard (Samsung Tizen 3.0) — Windows PowerShell
+# Interactive local setup for Weather Clock Dashboard (Samsung Tizen 3.0) - Windows PowerShell
 # Generates tizen/config.local.js (gitignored) without printing or committing your HA token.
 
 $ErrorActionPreference = "Stop"
@@ -6,7 +6,7 @@ $ErrorActionPreference = "Stop"
 $RootDir = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
 $OutFile = Join-Path $RootDir "tizen\config.local.js"
 
-Write-Host "=== Weather Clock Dashboard (Samsung Tizen 3.0) — Configurazione locale ===" -ForegroundColor Cyan
+Write-Host "=== Weather Clock Dashboard (Samsung Tizen 3.0) - Configurazione locale ===" -ForegroundColor Cyan
 Write-Host "Il file generato ($OutFile) e' ignorato da git e resta solo sul tuo PC."
 Write-Host ""
 
@@ -157,8 +157,9 @@ $ConfigObj = [ordered]@{
 }
 
 $Json = $ConfigObj | ConvertTo-Json -Depth 5
-$Content = "/* Generated locally by scripts/configure.ps1 — DO NOT COMMIT THIS FILE. */`nwindow.WEATHERCLOCK_LOCAL_CONFIG = $Json;`n"
-[System.IO.File]::WriteAllText($OutFile, $Content, [System.Text.UTF8Encoding]::new($false))
+$Content = "/* Generated locally by scripts/configure.ps1 - DO NOT COMMIT THIS FILE. */`nwindow.WEATHERCLOCK_LOCAL_CONFIG = $Json;`n"
+$Utf8NoBom = New-Object System.Text.UTF8Encoding $false
+[System.IO.File]::WriteAllText($OutFile, $Content, $Utf8NoBom)
 
 Write-Host ""
 Write-Host "Configurazione salvata in: $OutFile (ignorato da git)." -ForegroundColor Green
